@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.forumlinkhelper'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.forumlinkhelper'
+        minSdk 25
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+}
