@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="512dp" android:height="512dp" android:viewportWidth="512" android:viewportHeight="512">
+ <path android:fillColor="#251B45" android:pathData="M0,0h512v512h-512z"/>
+ <path android:fillColor="#653A86" android:pathData="M0,390L512,170v342H0z"/>
+ <path android:fillColor="#FF83BD" android:pathData="M42,92C85,25 155,20 196,75C237,25 307,36 336,101C355,158 309,204 258,216L190,278L116,216C60,194 19,151 42,92z"/>
+ <path android:fillColor="#F6C8B7" android:pathData="M94,128C94,79 130,53 170,63C207,70 224,105 215,143L201,190L118,190z"/>
+ <path android:fillColor="#30213D" android:pathData="M85,125L103,62L143,92L175,52L211,104L218,132L196,115L179,143L151,112L125,142L106,120z"/>
+ <path android:fillColor="#FFFFFF" android:pathData="M133,132a8,8 0,1 0,16 0a8,8 0,1 0,-16 0M177,132a8,8 0,1 0,16 0a8,8 0,1 0,-16 0"/>
+ <path android:fillColor="#29213C" android:pathData="M73,232C91,190 135,180 164,203L188,243L215,203C252,179 301,199 317,237L345,423H51z"/>
+ <path android:fillColor="#F5C4AE" android:pathData="M335,122C335,73 370,48 410,62C447,76 459,115 441,154L423,194L351,184z"/>
+ <path android:fillColor="#151321" android:pathData="M328,121L351,61L380,84L414,43L448,99L453,132L426,111L407,137L380,111L353,143z"/>
+ <path android:fillColor="#FF365E" android:pathData="M389,132a9,9 0,1 0,18 0a9,9 0,1 0,-18 0"/>
+ <path android:fillColor="#FF4F9B" android:pathData="M0,440L512,440L512,512L0,512z"/>
+ <path android:fillColor="#FFFFFF" android:pathData="M42,460L470,460L470,469L42,469z"/>
+</vector>
