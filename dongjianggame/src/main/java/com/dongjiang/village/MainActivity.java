@@ -11,11 +11,12 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     StoryView game;
     TextToSpeech voice;
+    boolean voiceReady=false;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().setStatusBarColor(Color.rgb(13,20,37));
         getWindow().setNavigationBarColor(Color.rgb(13,20,37));
-        voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) { voice.setLanguage(Locale.SIMPLIFIED_CHINESE); voice.setSpeechRate(0.96f); } });
+        voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) { voiceReady=true; voice.setLanguage(Locale.SIMPLIFIED_CHINESE); voice.setSpeechRate(0.96f); if(game!=null) game.speak(); } });
         game = new StoryView(this);
         setContentView(game);
     }
@@ -59,7 +60,7 @@ public class MainActivity extends Activity {
             page++;beat();save();invalidate();speak();
         }
         void speak(){
-            if(muted||voice==null)return;
+            if(muted||voice==null||!voiceReady)return;
             // Choose a distinct installed Chinese voice for each character where the device provides one.
             java.util.List<android.speech.tts.Voice> pool=new java.util.ArrayList<>();
             if(voice.getVoices()!=null) for(android.speech.tts.Voice v:voice.getVoices())
@@ -138,6 +139,7 @@ public class MainActivity extends Activity {
         void drawHeader(){
             round(18,26,402,104,20,0xb9162035);text("东 江 村   /   大 觉 寺 风 云",34,57,17,0xffffe7c8,true);text("CHAPTER  "+String.format(Locale.US,"%02d",Math.min(chapter+1,8))+"     "+location,34,82,11,0xffd5d9e2,false);
             round(25,116,395,152,14,0x99202c43);text("关系 "+trust+"     勇气 "+courage+"     精力 "+energy,43,139,12,0xffffdfb0,true);
+            round(248,166,326,207,12,0xbb18233a);text(muted?"语音关":"语音开",260,192,12,Color.WHITE,true);
             round(334,166,395,207,12,0xbb18233a);text("日志",345,192,12,Color.WHITE,true);
         }
         void drawWrapped(String value,float x,float y,float maxWidth,float size,int color,int maxLines){
@@ -173,7 +175,8 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             if(e.getAction()!=MotionEvent.ACTION_UP)return true;
             float x=e.getX()/sx,y=e.getY()/sy;
-            if(y>160&&y<220&&x>315){journal=!journal;invalidate();return true;}
+            if(y>160&&y<220&&x>240&&x<=330){muted=!muted;if(!muted)speak();invalidate();return true;}
+            if(y>160&&y<220&&x>330){journal=!journal;invalidate();return true;}
             if(journal){journal=false;invalidate();return true;}
             if(y>=770&&y<=875){int n=Math.min(2,Math.max(0,(int)((y-774)/32)));choose(n);}
             else if(y>620){choose(0);}
