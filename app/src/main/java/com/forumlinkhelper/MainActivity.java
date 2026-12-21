@@ -2,251 +2,56 @@ package com.forumlinkhelper;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.graphics.Color;
-import android.view.View;
-import android.view.Gravity;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.webkit.WebChromeClient;
-import android.content.ClipData;
-import android.content.ClipboardManager;
+import android.graphics.*;
+import android.view.*;
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.net.Uri;
-import android.widget.*;
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import android.speech.tts.TextToSpeech;
+import android.media.ToneGenerator;
+import android.media.AudioManager;
+import android.os.Handler;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://k7m2q.p8v4n6x9ra.cc:18888/forum-1.htm";
-    private static final int CREATE_TEXT = 4102;
-    private static final Pattern URL = Pattern.compile("(?i)https?://[^\\s\\\"'<>]+|www\\.[^\\s\\\"'<>]+");
-    private EditText address;
-    private WebView web;
-    private LinearLayout results;
-    private TextView status;
-    private final LinkedHashSet<String> found = new LinkedHashSet<>();
-    private final LinkedHashSet<String> visited = new LinkedHashSet<>();
-    private final ArrayList<String> crawlQueue = new ArrayList<>();
-    private SharedPreferences prefs;
-    private boolean scanning;
-    private boolean crawling;
-    private String baseHost = "";
-
-    @Override public void onCreate(Bundle b) {
-        super.onCreate(b);
-        prefs = getSharedPreferences("link_history", MODE_PRIVATE);
-        buildUi();
-        web.loadUrl(HOME);
-    }
-    private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
-    private TextView text(String s, int size) {
-        TextView t = new TextView(this); t.setText(s); t.setTextSize(size);
-        t.setTextColor(Color.rgb(35,35,35)); return t;
-    }
-    private Button button(String s, View.OnClickListener l) {
-        Button b = new Button(this); b.setText(s); b.setOnClickListener(l); return b;
-    }
-    private void buildUi() {
-        LinearLayout root = new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(Color.WHITE);
-        LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(6),dp(3),dp(6),dp(2));
-        address = new EditText(this); address.setSingleLine(true); address.setText(HOME); address.setHint("输入论坛网址");
-        bar.addView(address,new LinearLayout.LayoutParams(0,dp(46),1));
-        bar.addView(button("打开",v->openAddress()),new LinearLayout.LayoutParams(dp(68),dp(46)));
-        root.addView(bar);
-        LinearLayout row1 = new LinearLayout(this); row1.setPadding(dp(3),0,dp(3),0);
-        row1.addView(button("提取本页",v->scanPage()),new LinearLayout.LayoutParams(0,dp(46),1));
-        row1.addView(button("自动扫描论坛",v->startCrawl()),new LinearLayout.LayoutParams(0,dp(46),1));
-        row1.addView(button("暂停",v->stopScan()),new LinearLayout.LayoutParams(0,dp(46),1));
-        root.addView(row1);
-        LinearLayout row2 = new LinearLayout(this); row2.setPadding(dp(3),0,dp(3),0);
-        row2.addView(button("批量打开",v->batchOpen()),new LinearLayout.LayoutParams(0,dp(44),1));
-        row2.addView(button("导出TXT",v->exportTxt()),new LinearLayout.LayoutParams(0,dp(44),1));
-        row2.addView(button("历史记录",v->showHistory()),new LinearLayout.LayoutParams(0,dp(44),1));
-        row2.addView(button("清空",v->{found.clear();render();setStatus("已清空当前结果");}),new LinearLayout.LayoutParams(0,dp(44),1));
-        root.addView(row2);
-        status=text("等待操作",12); status.setPadding(dp(10),dp(3),dp(10),dp(3)); root.addView(status);
-        web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true);
-        web.setWebViewClient(new WebViewClient(){
-            @Override public void onPageFinished(WebView v,String url){
-                address.setText(url);
-                if(crawling && !visited.contains(url)) scanLoadedCrawlPage(url);
-                else if(!crawling) setStatus("网页已加载，可提取链接或扫描论坛");
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient());
-        root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-        TextView heading=text("识别到的网址（点击复制，长按打开）",14);
-        heading.setPadding(dp(10),dp(6),dp(10),dp(2)); root.addView(heading);
-        ScrollView scroll=new ScrollView(this); results=new LinearLayout(this); results.setOrientation(1);
-        results.setPadding(dp(8),0,dp(8),dp(8)); scroll.addView(results);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(125)));
-        setContentView(root);
-    }
-    private void openAddress(){
-        String u=address.getText().toString().trim(); if(u.isEmpty())return;
-        if(!u.matches("(?i)^https?://.*"))u="https://"+u;
-        address.setText(u); stopScan(); web.loadUrl(u);
-    }
-    private void scanPage(){
-        if(web==null)return; scanning=true; setStatus("正在提取当前网页…");
-        evaluateCurrentPage(false);
-    }
-    private void evaluateCurrentPage(boolean crawlPage){
-        String js="(function(){var s=document.body?document.body.innerText:'';var a=[].slice.call(document.querySelectorAll('a[href]')).map(function(x){return {url:x.href,text:(x.innerText||x.textContent||'').trim()}});return JSON.stringify({text:s,links:a});})()";
-        web.evaluateJavascript(js,value->{
-            if(!scanning && !crawling)return;
-            try{
-                Object decoded=new org.json.JSONTokener(value).nextValue();
-                org.json.JSONObject data=new org.json.JSONObject((String)decoded);
-                collect(data.optString("text",""));
-                org.json.JSONArray links=data.optJSONArray("links");
-                if(links!=null) for(int i=0;i<links.length();i++){
-                    org.json.JSONObject link=links.optJSONObject(i);
-                    if(link==null)continue;
-                    String u=link.optString("url","");
-                    collect(u);
-                    if(crawlPage && isForumPage(u)) enqueue(u);
-                }
-                render();
-                if(crawlPage) nextCrawlPage();
-                else { scanning=false; setStatus("本页提取完成，共 "+found.size()+" 条不重复链接。"); }
-            }catch(Exception e){
-                if(crawlPage) nextCrawlPage();
-                else {scanning=false;setStatus("读取失败，请重试");}
-            }
-        });
-    }
-    private void startCrawl(){
-        stopScan(); found.clear(); visited.clear(); crawlQueue.clear();
-        String current=web.getUrl(); if(current==null)current=HOME;
-        baseHost=hostOf(current); crawling=true; scanning=true;
-        visited.add(current); setStatus("开始扫描同一论坛站点，最多检查 20 个页面…");
-        evaluateCurrentPage(true);
-    }
-    private void scanLoadedCrawlPage(String url){
-        if(!crawling || visited.contains(url))return;
-        visited.add(url); evaluateCurrentPage(true);
-    }
-    private void enqueue(String url){
-        if(url==null || url.length()==0 || visited.contains(url) || crawlQueue.contains(url))return;
-        if(!hostOf(url).equalsIgnoreCase(baseHost))return;
-        if(crawlQueue.size()+visited.size()<20) crawlQueue.add(url);
-    }
-    private boolean isForumPage(String url){
-        if(!hostOf(url).equalsIgnoreCase(baseHost))return false;
-        String x=url.toLowerCase();
-        return x.contains("forum")||x.contains("thread")||x.contains("topic")||x.contains("post")||x.contains("board")||x.contains("view")||x.contains("htm")||x.contains("php");
-    }
-    private String hostOf(String url){
-        try{return new URI(url).getHost()==null?"":new URI(url).getHost();}catch(Exception e){return "";}
-    }
-    private void nextCrawlPage(){
-        if(!crawling)return;
-        if(visited.size()>=20 || crawlQueue.isEmpty()){
-            crawling=false; scanning=false;
-            setStatus("论坛扫描完成：检查 "+visited.size()+" 个页面，提取 "+found.size()+" 条链接。");
-            return;
-        }
-        String next=crawlQueue.remove(0);
-        if(visited.contains(next)){nextCrawlPage();return;}
-        setStatus("正在扫描第 "+(visited.size()+1)+" 个页面…");
-        web.loadUrl(next);
-    }
-    private void stopScan(){
-        crawling=false; scanning=false; crawlQueue.clear();
-        if(status!=null)setStatus("扫描已停止");
-    }
-    private void collect(String s){
-        Matcher m=URL.matcher(s==null?"":s);
-        while(m.find()){
-            String u=m.group();
-            while(u.matches(".*[.,;)]$"))u=u.substring(0,u.length()-1);
-            if(u.startsWith("www."))u="https://"+u;
-            try{
-                URI x=new URI(u);
-                if(("http".equalsIgnoreCase(x.getScheme())||"https".equalsIgnoreCase(x.getScheme()))&&x.getHost()!=null&&x.getHost().contains("."))found.add(u);
-            }catch(Exception ignored){}
-        }
-    }
-    private void render(){
-        results.removeAllViews();
-        if(found.isEmpty()){results.addView(text("暂无结果",13));return;}
-        for(String u:found){
-            TextView item=text(u,12);item.setPadding(dp(5),dp(7),dp(5),dp(7));
-            item.setOnClickListener(v->{
-                ((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
-                saveHistory(u);Toast.makeText(this,"已复制链接",Toast.LENGTH_SHORT).show();
-            });
-            item.setOnLongClickListener(v->{
-                new android.app.AlertDialog.Builder(this).setMessage("打开这个网址？\n"+u)
-                    .setNegativeButton("取消",null).setPositiveButton("打开",(d,w)->web.loadUrl(u)).show();return true;
-            });
-            results.addView(item);View line=new View(this);line.setBackgroundColor(0xffe5e5e5);
-            results.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
-        }
-    }
-    private void saveHistory(String u){
-        String old=prefs.getString("items","");ArrayList<String> list=new ArrayList<>();
-        for(String s:old.split("\\n"))if(!s.isEmpty()&&!s.equals(u))list.add(s);
-        list.add(0,u);while(list.size()>300)list.remove(list.size()-1);
-        StringBuilder b=new StringBuilder();for(String s:list)b.append(s).append('\n');
-        prefs.edit().putString("items",b.toString()).apply();
-    }
-    private ArrayList<String> history(){
-        ArrayList<String> a=new ArrayList<>();
-        for(String s:prefs.getString("items","").split("\\n"))if(!s.isEmpty())a.add(s);
-        return a;
-    }
-    private void showHistory(){
-        ArrayList<String> h=history();
-        if(h.isEmpty()){new android.app.AlertDialog.Builder(this).setMessage("还没有复制过链接").setPositiveButton("确定",null).show();return;}
-        String[] items=h.toArray(new String[0]);
-        new android.app.AlertDialog.Builder(this).setTitle("历史记录（最多 300 条）").setItems(items,(d,w)->{
-            String u=items[w];((ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("url",u));
-            Toast.makeText(this,"已复制历史链接",Toast.LENGTH_SHORT).show();
-        }).setNegativeButton("关闭",null).setNeutralButton("清空历史",(d,w)->prefs.edit().remove("items").apply()).show();
-    }
-    private void batchOpen(){
-        if(found.isEmpty()){setStatus("请先提取链接");return;}
-        String[] items=found.toArray(new String[0]); boolean[] checked=new boolean[items.length];
-        new android.app.AlertDialog.Builder(this).setTitle("选择要批量打开的网址")
-            .setMultiChoiceItems(items,checked,(d,w,c)->checked[w]=c)
-            .setNegativeButton("取消",null).setPositiveButton("打开所选",(d,w)->{
-                int count=0;
-                for(int i=0;i<items.length;i++)if(checked[i]){
-                    try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse(items[i]));startActivity(intent);count++;}
-                    catch(Exception ignored){}
-                }
-                setStatus("已提交 "+count+" 个网址给系统浏览器打开");
-            }).show();
-    }
-    private void exportTxt(){
-        if(found.isEmpty()){setStatus("没有可导出的链接");return;}
-        Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_TITLE,"ForumLinkHelper-links.txt");
-        startActivityForResult(i,CREATE_TEXT);
-    }
-    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
-        super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==CREATE_TEXT && resultCode==RESULT_OK && data!=null && data.getData()!=null){
-            try{
-                java.io.OutputStream os=getContentResolver().openOutputStream(data.getData());
-                if(os==null)throw new Exception("无法创建文件");
-                for(String u:found){os.write((u+"\n").getBytes("UTF-8"));}
-                os.close();setStatus("TXT 导出成功，共 "+found.size()+" 条链接。");
-            }catch(Exception e){setStatus("导出失败，请重试");}
-        }
-    }
-    private void setStatus(String s){if(status!=null)status.setText(s);}
-    @Override public void onBackPressed(){
-        if(crawling){stopScan();return;}
-        if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();
-    }
+ GameView game;
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().getDecorView().setSystemUiVisibility(5894|1024|512);game=new GameView(this);setContentView(game);}
+ @Override protected void onPause(){super.onPause();if(game!=null)game.pause();}
+ @Override protected void onResume(){super.onResume();if(game!=null)game.resume();}
+ @Override protected void onDestroy(){if(game!=null)game.close();super.onDestroy();}
+ class GameView extends View {
+  Canvas c; Paint p=new Paint(3); Handler h=new Handler(); TextToSpeech tts; ToneGenerator tone;
+  int scene=0,stage=1,hp=100,energy=0,gold=0,level=1,weapon=0,potions=2,W=900,H=500;
+  float px=150,py=0,vy=0,enemyX=650,enemyHp=70,enemyMax=70,floor=0;
+  boolean left=false,right=false,attack=false,running=true,muted=false; long lastHit=0,lastEnemy=0;
+  String notice="东角村，危机降临！"; final int ink=Color.rgb(28,24,45),goldc=Color.rgb(255,211,95);
+  GameView(Context ctx){super(ctx);setLayerType(View.LAYER_TYPE_SOFTWARE,null);tone=new ToneGenerator(AudioManager.STREAM_MUSIC,65);tts=new TextToSpeech(ctx,s->{if(s==TextToSpeech.SUCCESS){tts.setLanguage(Locale.CHINESE);tts.setSpeechRate(1.05f);say("东角村之战，徐太阳，请准备战斗！");}});h.post(loop);}
+  void say(String s){if(!muted&&tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"story");}
+  void sound(int n){if(!muted&&tone!=null)tone.startTone(n,100);}
+  void pause(){running=false;} void resume(){running=true;h.removeCallbacks(loop);h.post(loop);}
+  void close(){running=false;h.removeCallbacks(loop);if(tts!=null){tts.stop();tts.shutdown();}if(tone!=null)tone.release();}
+  Runnable loop=new Runnable(){public void run(){if(!running)return;update();invalidate();h.postDelayed(this,30);}};
+  void update(){long now=System.currentTimeMillis();if(scene!=2)return;if(left)px-=5;if(right)px+=5;px=Math.max(40,Math.min(W-40,px));if(vy!=0||py<0){py+=vy;vy+=.7f;if(py>0){py=0;vy=0;}}
+   if(attack&&now-lastHit>420){lastHit=now;sound(ToneGenerator.TONE_PROP_BEEP);if(Math.abs(px-enemyX)<145){enemyHp-=18+weapon*7;energy=Math.min(100,energy+18);if(enemyHp<=0)winStage();}}
+   if(enemyHp>0&&Math.abs(px-enemyX)<105&&now-lastEnemy>1000){lastEnemy=now;hp-=8;sound(ToneGenerator.TONE_PROP_NACK);notice="敌人发动攻击！";if(hp<=0){hp=0;scene=4;say("太阳倒下了，请重新挑战。");}}
+   if(enemyHp>0&&Math.abs(px-enemyX)>110)enemyX+=Math.signum(px-enemyX);
+   if(energy>=100&&attack){enemyHp-=35;energy=0;notice="星火奥义·破晓！";say("星火奥义，破晓！");sound(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD);if(enemyHp<=0)winStage();}
+  }
+  void winStage(){gold+=35+stage*10;scene=3;notice="胜利！获得金币与装备";say(stage==3?"最终首领被击败，东角村得救了！":"关卡胜利！获得装备奖励。");}
+  void next(){if(stage>=3){scene=5;say("徐太阳最终战胜黄尹成，香香和东角村恢复了和平！");return;}stage++;hp=Math.min(100,hp+25);enemyMax=stage==2?115:180;enemyHp=enemyMax;enemyX=W-130;px=130;scene=2;notice=stage==2?"第二章：自教中心外围":"最终章：黄尹成的老屋";say(notice);}
+  @Override protected void onDraw(Canvas canvas){c=canvas;W=getWidth();H=getHeight();floor=H*.78f;c.drawColor(Color.rgb(28,23,55));if(scene==0)title();else if(scene==1)story();else if(scene==2)battle();else if(scene==3)reward();else if(scene==4)gameover();else ending();}
+  void text(String s,float x,float y,int size,int color){p.setColor(color);p.setTextSize(size);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));c.drawText(s,x,y,p);}
+  void round(float l,float t,float r,float b,int col,float rad){p.setColor(col);c.drawRoundRect(l,t,r,b,rad,rad,p);}
+  void button(String s,float x,float y,float w,float ht){round(x,y,x+w,y+ht,0xddfdf4ff,18);p.setColor(ink);p.setTextSize(20);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText(s,x+14,y+ht*.66f,p);}
+  void title(){sky();text("少女战纪",W*.31f,H*.29f,58,Color.WHITE);text("东角村之战",W*.37f,H*.39f,30,0xffff8fc4);hero(W*.49f,H*.70f,1.3f);button("开始冒险",W*.38f,H*.80f,W*.24f,55);text("横版动作 · 装备养成 · 三章剧情 · 语音播报",W*.18f,H*.95f,17,Color.WHITE);}
+  void story(){sky();text("第一章  樱花下的约定",W*.22f,H*.2f,34,goldc);hero(W*.28f,H*.7f,1.1f);girl(W*.69f,H*.7f,1.05f);text("香香：太阳，黄尹成带人占了东角村！",W*.15f,H*.77f,22,Color.WHITE);text("徐太阳：我会守住这里。跟我一起上！",W*.15f,H*.84f,22,Color.WHITE);button("进入战斗",W*.39f,H*.88f,W*.22f,48);}
+  void sky(){p.setShader(new LinearGradient(0,0,0,H,Color.rgb(43,38,91),Color.rgb(244,117,166),Shader.TileMode.CLAMP));c.drawRect(0,0,W,H,p);p.setShader(null);for(int i=0;i<24;i++){float xx=(i*137+30)%W,yy=(i*71+25)%(int)(H*.68);p.setColor(0x99ffffff);c.drawCircle(xx,yy,2+(i%3),p);}p.setColor(0xff563e68);for(int i=0;i<9;i++){float xx=i*W/8f;c.drawRect(xx,floor-100,xx+W/13,floor,p);}p.setColor(0xff302943);c.drawRect(0,floor,W,H,p);p.setColor(0xffe6a3bd);for(int i=0;i<16;i++)c.drawCircle((i*97+20)%W,floor-12+(i%3)*7,3,p);}
+  void hero(float x,float y,float s){p.setColor(0xff202438);c.drawRoundRect(x-23*s,y-82*s,x+24*s,y-8*s,14,14,p);p.setColor(0xfff0c4aa);c.drawCircle(x,y-93*s,21*s,p);p.setColor(0xff242033);Path a=new Path();a.moveTo(x-22*s,y-97*s);a.lineTo(x-17*s,y-119*s);a.lineTo(x,y-106*s);a.lineTo(x+19*s,y-118*s);a.lineTo(x+22*s,y-91*s);a.close();c.drawPath(a,p);p.setColor(0xffb7a0ff);c.drawCircle(x+7*s,y-93*s,3*s,p);p.setColor(0xffd5e6ff);c.drawLine(x+18*s,y-64*s,x+54*s,y-101*s,p);}
+  void girl(float x,float y,float s){p.setColor(0xffff8cbd);c.drawRoundRect(x-23*s,y-81*s,x+24*s,y-8*s,16,16,p);p.setColor(0xffffd6c9);c.drawCircle(x,y-94*s,21*s,p);p.setColor(0xffff78b4);c.drawCircle(x-13*s,y-107*s,13*s,p);c.drawCircle(x+14*s,y-107*s,13*s,p);p.setColor(Color.WHITE);c.drawCircle(x+7*s,y-94*s,3*s,p);}
+  void enemy(float x,float y){p.setColor(0xff341b32);c.drawRoundRect(x-27,y-83,x+27,y-7,12,12,p);p.setColor(0xffd99b86);c.drawCircle(x,y-95,22,p);p.setColor(0xff16121f);Path a=new Path();a.moveTo(x-25,y-98);a.lineTo(x-16,y-125);a.lineTo(x+2,y-108);a.lineTo(x+24,y-120);a.lineTo(x+26,y-91);a.close();c.drawPath(a,p);p.setColor(Color.RED);c.drawCircle(x+8,y-95,4,p);}
+  void hud(){round(18,16,220,43,0xbb17162d,10);round(25,22,25+185*hp/100f,37,0xfffa527f,8);text("太阳 HP "+hp+"/100",27,64,16,Color.WHITE);round(240,16,420,43,0xbb17162d,10);round(246,22,246+168*energy/100f,37,0xff66d9ff,8);text("奥义能量 "+energy+"%",247,64,16,Color.WHITE);text("第 "+stage+" 章  Lv."+level+"  金币 "+gold,W-260,34,17,Color.WHITE);text(notice,W*.34f,H*.14f,19,goldc);}
+  void battle(){sky();hud();hero(px,floor+py,1);if(enemyHp>0){enemy(enemyX,floor);round(enemyX-55,floor-150,enemyX+55,floor-140,0xff26192b,6);round(enemyX-53,floor-148,enemyX-53+106*enemyHp/enemyMax,floor-142,0xffff4869,5);text(stage==3?"黄尹成":"黑衣打手",enemyX-45,floor-160,15,Color.WHITE);}girl(W*.86f,floor,.65f);text("香香：太阳，小心！",W*.72f,H*.22f,16,Color.WHITE);button("◀",20,H-72,65,52);button("▶",95,H-72,65,52);button("跳跃",W-280,H-72,75,52);button("攻击",W-195,H-72,75,52);button("奥义",W-105,H-72,85,52);button("药剂 "+potions, W-145,76,125,42);}
+  void reward(){sky();text("战斗胜利！",W*.35f,H*.25f,44,goldc);text("金币 +"+(35+stage*10)+"     经验 +50",W*.31f,H*.39f,25,Color.WHITE);text("装备："+(stage==1?"樱花护腕（攻击提升）":stage==2?"破晓长剑（伤害提升）":"东角村守护徽章"),W*.22f,H*.52f,23,Color.WHITE);button("领取奖励并继续",W*.34f,H*.7f,W*.32f,58);}
+  void gameover(){sky();text("挑战失败",W*.38f,H*.35f,48,Color.WHITE);text("太阳还可以再战！",W*.32f,H*.5f,24,Color.WHITE);button("重新挑战",W*.39f,H*.68f,W*.22f,55);}
+  void ending(){sky();text("东角村之战  完美结局",W*.2f,H*.2f,40,goldc);hero(W*.39f,H*.66f,1.1f);girl(W*.56f,H*.66f,1.1f);text("徐太阳：东角村，终于恢复和平了。",W*.18f,H*.79f,22,Color.WHITE);text("香香：这一次，我们一起守住了家园。",W*.18f,H*.86f,22,Color.WHITE);text("黄尹成的计划被挫败，村民重获自由。",W*.18f,H*.93f,20,goldc);button("返回标题",W*.42f,H*.95f,W*.18f,42);}
+  @Override public boolean onTouchEvent(android.view.MotionEvent e){float x=e.getX(),y=e.getY();int a=e.getActionMasked();if(a==1&&scene==0){scene=1;say("第一章，樱花下的约定。");}else if(a==1&&scene==1){scene=2;stage=1;enemyMax=70;enemyHp=70;hp=100;px=130;enemyX=W-130;say("敌人出现！徐太阳，迎战！");}else if(a==1&&scene==3){weapon++;level++;next();}else if(a==1&&scene==4){scene=2;hp=100;enemyHp=enemyMax;px=130;enemyX=W-130;}else if(a==1&&scene==5){scene=0;stage=1;weapon=0;gold=0;}else if(scene==2){if(a==0||a==2){left=x<90&&y>H-100;right=x>=90&&x<180&&y>H-100;attack=x>W-210&&x<W-110&&y>H-100;if(a==0&&x>W-300&&x<W-210&&y>H-100&&vy==0){vy=-13;sound(ToneGenerator.TONE_PROP_ACK);}if(a==0&&x>W-110&&y>H-100){energy=100;notice="奥义蓄力完成！按攻击释放";}if(a==0&&x>W-160&&x<W-15&&y>65&&y<130&&potions>0){potions--;hp=Math.min(100,hp+35);say("恢复药剂使用成功！");sound(ToneGenerator.TONE_PROP_BEEP);}}else if(a==1||a==3){left=false;right=false;attack=false;}}invalidate();return true;}
+ }
 }
