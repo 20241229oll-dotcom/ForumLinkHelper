@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.xiangxiang.heartgame'
+ compileSdk 34
+ defaultConfig { applicationId 'com.xiangxiang.heartgame'; minSdk 25; targetSdk 28; versionCode 1; versionName '1.0' }
+}
