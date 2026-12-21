@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
         voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) { voiceReady=true; voice.setLanguage(Locale.SIMPLIFIED_CHINESE); voice.setSpeechRate(0.96f); if(game!=null) game.speak(); } });
         game = new StoryView(this);
         setContentView(game);
+        if(voiceReady) game.speak();
     }
     @Override protected void onPause(){ super.onPause(); if(game!=null) game.save(); }
     @Override protected void onDestroy(){ if(voice!=null){voice.stop();voice.shutdown();} super.onDestroy(); }
