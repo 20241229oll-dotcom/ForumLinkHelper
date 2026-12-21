@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
             round(34,646,151,680,12,0xffd6ad7c);text(speaker,47,669,15,0xff263044,true);
             drawWrapped(line,37,708,345,13,0xfff5f0e9,3);
             text("选择你的回应：",37,759,12,0xffc9d4e4,true);
-            for(int i=0;i<3;i++){float y=774+i*32;round(34,y,386,y+27,9,0xff34445e);text((i+1)+"  "+options[i],45,y+18,11,0xfff5e8d5,false);}
+            for(int i=0;i<3;i++){float y=774+i*32;round(34,y,386,y+29,9,0xff34445e);text((i+1)+"",44,y+19,10,0xffffdfb0,true);drawWrapped(options[i],62,y+13,310,10,0xfff5e8d5,2);}
             text("触碰选项推进剧情   ·   自动保存",37,873,10,0xff9caec5,false);
         }
         void drawJournal(){
