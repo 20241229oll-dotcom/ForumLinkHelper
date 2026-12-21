@@ -101,19 +101,28 @@ public class MainActivity extends Activity {
         }
         void speak(){
             if(muted||voice==null||!voiceReady)return;
-            // Choose a distinct installed Chinese voice for each character where the device provides one.
+            // Prefer distinct installed Chinese voice profiles; pitch/rate provide fallback differentiation.
             java.util.List<android.speech.tts.Voice> pool=new java.util.ArrayList<>();
-            if(voice.getVoices()!=null) for(android.speech.tts.Voice v:voice.getVoices())
-                if(v.getLocale()!=null && v.getLocale().getLanguage().equals("zh")) pool.add(v);
+            if(voice.getVoices()!=null) for(android.speech.tts.Voice v:voice.getVoices()){
+                if(v.getLocale()!=null && v.getLocale().getLanguage().equals("zh")
+                    && !v.isNetworkConnectionRequired()) pool.add(v);
+            }
             String[] cast={"徐太阳","香香","燕","文杰","罗宾","黄医生"};
-            int index=0; for(int i=0;i<cast.length;i++) if(cast[i].equals(speaker)) index=i;
+            int index=0;
+            for(int i=0;i<cast.length;i++) if(cast[i].equals(speaker)){index=i;break;}
             if(!pool.isEmpty()){
-                // Different characters receive different installed voice profiles when available.
                 android.speech.tts.Voice selected=pool.get(index%pool.size());
                 try{voice.setVoice(selected);}catch(Exception ignored){}
             }
-            voice.setSpeechRate(speaker.equals("黄医生")?0.88f:speaker.equals("香香")?1.02f:0.96f);
-            voice.setPitch(speaker.equals("香香")?1.18f:speaker.equals("黄医生")?0.82f:speaker.equals("罗宾")?0.92f:1.0f);
+            float rate=0.96f,pitch=1.0f;
+            if(speaker.equals("徐太阳")){rate=0.97f;pitch=1.02f;}
+            else if(speaker.equals("香香")){rate=1.02f;pitch=1.22f;}
+            else if(speaker.equals("燕")){rate=1.08f;pitch=1.14f;}
+            else if(speaker.equals("文杰")){rate=1.04f;pitch=0.94f;}
+            else if(speaker.equals("罗宾")){rate=0.91f;pitch=0.88f;}
+            else if(speaker.equals("黄医生")){rate=0.86f;pitch=0.78f;}
+            voice.setSpeechRate(rate);
+            voice.setPitch(pitch);
             voice.speak(speaker+"。"+line,TextToSpeech.QUEUE_FLUSH,null,"storyline");
         }
         void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);p.clearShadowLayer();}
@@ -215,7 +224,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             if(e.getAction()!=MotionEvent.ACTION_UP)return true;
             float x=e.getX()/sx,y=e.getY()/sy;
-            if(y>160&&y<220&&x>240&&x<=330){muted=!muted;if(!muted)speak();invalidate();return true;}
+            if(y>160&&y<220&&x>240&&x<=330){if(muted){muted=false;speak();}else{speak();}invalidate();return true;}
             if(y>160&&y<220&&x>330){journal=!journal;invalidate();return true;}
             if(journal){journal=false;invalidate();return true;}
             if(y>=770&&y<=875){int n=Math.min(2,Math.max(0,(int)((y-774)/32)));choose(n);}
