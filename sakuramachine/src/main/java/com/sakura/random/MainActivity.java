@@ -13,13 +13,14 @@ import java.util.Collections;
 import java.util.Random;
 
 public class MainActivity extends Activity {
-    private final int pink = Color.rgb(218, 91, 151);
-    private final int dark = Color.rgb(105, 66, 94);
-    private final int pale = Color.rgb(255, 242, 248);
+    private final int ink = Color.rgb(73, 55, 91);
+    private final int plum = Color.rgb(132, 91, 166);
+    private final int pink = Color.rgb(238, 126, 177);
+    private final int lilac = Color.rgb(239, 230, 250);
     private String last = "";
     private String mode = "四项轮换";
     private TextView resultText, previousText, historyText;
-    private LinearLayout root, modeGrid;
+    private LinearLayout modeGrid;
     private final ArrayList<String> history = new ArrayList<>();
     private final ArrayList<String> comboBag = new ArrayList<>();
     private final String[] all = {"大", "小", "单", "双", "大单", "大双", "小单", "小双"};
@@ -27,175 +28,173 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(255, 232, 243));
-        getWindow().setNavigationBarColor(Color.rgb(255, 232, 243));
+        getWindow().setStatusBarColor(Color.rgb(246, 239, 252));
+        getWindow().setNavigationBarColor(Color.rgb(246, 239, 252));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         refillComboBag();
         buildScreen();
     }
 
-    private int dp(float value) {
-        return (int)(value * getResources().getDisplayMetrics().density + 0.5f);
-    }
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
 
-    private GradientDrawable shape(int color, int radius, int strokeColor) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+    private GradientDrawable bg(int[] colors, int radius, int stroke) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
         d.setCornerRadius(dp(radius));
-        if (strokeColor != 0) d.setStroke(dp(1), strokeColor);
+        if (stroke != 0) d.setStroke(dp(1), stroke);
         return d;
     }
 
-    private LinearLayout vertical() {
+    private GradientDrawable solid(int color, int radius, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
         return l;
     }
 
-    private TextView label(String value, int size, int color) {
+    private TextView text(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setIncludeFontPadding(true);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
     }
 
-    private LinearLayout.LayoutParams widthHeight(int width, int height) {
-        return new LinearLayout.LayoutParams(width < 0 ? width : dp(width), height < 0 ? height : dp(height));
+    private LinearLayout.LayoutParams lp(int w, int h) {
+        return new LinearLayout.LayoutParams(w < 0 ? w : dp(w), h < 0 ? h : dp(h));
     }
 
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(0, 0, 0, dp(12));
+        LinearLayout page = column();
+        page.setPadding(dp(18), dp(14), dp(18), dp(20));
+        page.setBackgroundColor(Color.rgb(246, 239, 252));
+        scroll.addView(page, new ScrollView.LayoutParams(-1, -2));
 
-        root = vertical();
-        root.setPadding(dp(16), dp(12), dp(16), dp(16));
-        root.setBackgroundColor(pale);
-        scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
-
-        TextView title = label("樱花随机小站", 24, pink);
+        LinearLayout hero = column();
+        hero.setPadding(dp(18), dp(16), dp(18), dp(16));
+        hero.setBackground(bg(new int[]{Color.rgb(255, 218, 237), Color.rgb(225, 213, 250)}, 26, 0));
+        TextView eyebrow = text("✦  SAKURA  ·  RANDOM  ✦", 11, plum, true);
+        eyebrow.setGravity(Gravity.CENTER);
+        hero.addView(eyebrow, lp(-1, 24));
+        TextView title = text("樱梦快选", 29, ink, true);
         title.setGravity(Gravity.CENTER);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        root.addView(title, widthHeight(-1, 42));
-
-        TextView subtitle = label("简单选择 · 一键生成", 13, dark);
+        hero.addView(title, lp(-1, 48));
+        TextView subtitle = text("轻轻一点，开启本次随机", 13, ink, false);
         subtitle.setGravity(Gravity.CENTER);
-        root.addView(subtitle, widthHeight(-1, 25));
+        hero.addView(subtitle, lp(-1, 26));
+        page.addView(hero, lp(-1, -2));
 
-        LinearLayout resultCard = vertical();
-        resultCard.setPadding(dp(16), dp(12), dp(16), dp(12));
-        resultCard.setBackground(shape(Color.WHITE, 20, Color.rgb(250, 204, 225)));
-        TextView resultHeading = label("本次结果", 15, dark);
-        resultHeading.setGravity(Gravity.CENTER);
-        resultCard.addView(resultHeading, widthHeight(-1, 28));
-
-        resultText = label("点击下方按钮开始", 32, pink);
+        LinearLayout resultCard = column();
+        resultCard.setGravity(Gravity.CENTER);
+        resultCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+        resultCard.setBackground(solid(Color.WHITE, 24, Color.rgb(235, 220, 247)));
+        TextView resultLabel = text("✿  本次抽取  ✿", 14, plum, true);
+        resultLabel.setGravity(Gravity.CENTER);
+        resultCard.addView(resultLabel, lp(-1, 28));
+        resultText = text("— —", 42, pink, true);
         resultText.setGravity(Gravity.CENTER);
-        resultText.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        resultCard.addView(resultText, widthHeight(-1, 66));
-
-        previousText = label("上一条：暂无", 13, dark);
+        resultCard.addView(resultText, lp(-1, 76));
+        previousText = text("上一条：暂无", 12, Color.rgb(145, 127, 157), false);
         previousText.setGravity(Gravity.CENTER);
-        resultCard.addView(previousText, widthHeight(-1, 26));
-        LinearLayout.LayoutParams cardParams = widthHeight(-1, -2);
-        cardParams.setMargins(0, dp(10), 0, dp(14));
-        root.addView(resultCard, cardParams);
+        resultCard.addView(previousText, lp(-1, 24));
+        LinearLayout.LayoutParams rp = lp(-1, -2);
+        rp.setMargins(0, dp(14), 0, dp(16));
+        page.addView(resultCard, rp);
 
-        addSectionTitle("选择玩法");
-        modeGrid = vertical();
-        root.addView(modeGrid, widthHeight(-1, -2));
+        TextView modeTitle = text("选择玩法", 18, ink, true);
+        page.addView(modeTitle, lp(-1, 34));
+        TextView modeSub = text("玩法保持不变，点选后开始生成", 12, Color.rgb(145, 127, 157), false);
+        page.addView(modeSub, lp(-1, 24));
+
+        modeGrid = column();
+        LinearLayout.LayoutParams mp = lp(-1, -2);
+        mp.topMargin = dp(6);
+        page.addView(modeGrid, mp);
         addModeRow("大小随机", "单双随机");
         addModeRow("四项轮换", "重复上一条");
 
-        Button generate = new Button(this);
-        generate.setText("开始生成");
-        generate.setTextSize(17);
-        generate.setTextColor(Color.WHITE);
-        generate.setAllCaps(false);
-        generate.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        generate.setMinHeight(dp(52));
-        generate.setPadding(dp(12), dp(8), dp(12), dp(8));
-        generate.setBackground(shape(pink, 16, 0));
-        LinearLayout.LayoutParams generateParams = widthHeight(-1, 54);
-        generateParams.setMargins(0, dp(14), 0, dp(16));
-        root.addView(generate, generateParams);
+        TextView generate = text("✧    开始生成    ✧", 17, Color.WHITE, true);
+        generate.setGravity(Gravity.CENTER);
+        generate.setBackground(bg(new int[]{Color.rgb(238, 126, 177), Color.rgb(160, 112, 190)}, 19, 0));
+        generate.setElevation(dp(3));
+        LinearLayout.LayoutParams gp = lp(-1, 58);
+        gp.setMargins(0, dp(16), 0, dp(18));
+        page.addView(generate, gp);
         generate.setOnClickListener(v -> generateResult());
 
-        addSectionTitle("最近 10 条记录");
-        LinearLayout historyCard = vertical();
-        historyCard.setPadding(dp(14), dp(10), dp(14), dp(12));
-        historyCard.setBackground(shape(Color.WHITE, 18, Color.rgb(250, 214, 230)));
-        historyText = label("暂无记录", 14, dark);
+        LinearLayout historyPanel = column();
+        historyPanel.setPadding(dp(16), dp(12), dp(16), dp(14));
+        historyPanel.setBackground(solid(Color.WHITE, 22, Color.rgb(235, 220, 247)));
+        LinearLayout historyHeader = new LinearLayout(this);
+        historyHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView historyTitle = text("最近记录", 16, ink, true);
+        historyHeader.addView(historyTitle, new LinearLayout.LayoutParams(0, dp(30), 1));
+        TextView count = text("最多显示 10 条", 11, Color.rgb(160, 145, 171), false);
+        count.setGravity(Gravity.CENTER);
+        historyHeader.addView(count, lp(-2, 30));
+        historyPanel.addView(historyHeader);
+        historyText = text("还没有记录，生成一次试试看", 13, Color.rgb(145, 127, 157), false);
         historyText.setGravity(Gravity.CENTER_VERTICAL);
-        historyText.setLineSpacing(dp(4), 1f);
-        historyText.setMinHeight(dp(48));
-        historyCard.addView(historyText, widthHeight(-1, -2));
-        root.addView(historyCard, widthHeight(-1, -2));
+        historyText.setLineSpacing(dp(7), 1f);
+        historyText.setMinHeight(dp(54));
+        historyPanel.addView(historyText, lp(-1, -2));
+        page.addView(historyPanel, lp(-1, -2));
 
-        TextView note = label("结果仅为随机娱乐，不代表真实开奖结果。", 11, Color.rgb(140, 111, 130));
-        note.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams noteParams = widthHeight(-1, 34);
-        noteParams.topMargin = dp(8);
-        root.addView(note, noteParams);
-
+        TextView footer = text("仅供随机娱乐使用", 11, Color.rgb(160, 145, 171), false);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams fp = lp(-1, 36);
+        fp.topMargin = dp(5);
+        page.addView(footer, fp);
         setContentView(scroll);
-    }
-
-    private void addSectionTitle(String name) {
-        TextView t = label(name, 16, dark);
-        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        LinearLayout.LayoutParams p = widthHeight(-1, 34);
-        p.setMargins(dp(2), dp(2), 0, dp(4));
-        root.addView(t, p);
     }
 
     private void addModeRow(String first, String second) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams rowParams = widthHeight(-1, 52);
-        rowParams.setMargins(0, dp(3), 0, dp(3));
-        modeGrid.addView(row, rowParams);
+        LinearLayout.LayoutParams p = lp(-1, 62);
+        p.setMargins(0, dp(4), 0, dp(4));
+        modeGrid.addView(row, p);
         addModeButton(row, first);
         addModeButton(row, second);
     }
 
     private void addModeButton(LinearLayout row, String name) {
-        Button b = new Button(this);
-        b.setText(name);
-        b.setTextSize(14);
-        b.setTextColor(name.equals(mode) ? Color.WHITE : dark);
-        b.setAllCaps(false);
-        b.setSingleLine(false);
-        b.setMaxLines(2);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setPadding(dp(5), dp(4), dp(5), dp(4));
-        b.setTypeface(Typeface.DEFAULT, name.equals(mode) ? Typeface.BOLD : Typeface.NORMAL);
-        b.setBackground(shape(name.equals(mode) ? pink : Color.WHITE, 14,
-                name.equals(mode) ? 0 : Color.rgb(248, 205, 225)));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1f);
-        p.setMargins(dp(3), 0, dp(3), 0);
-        row.addView(b, p);
-        b.setOnClickListener(v -> {
+        LinearLayout card = column();
+        card.setGravity(Gravity.CENTER);
+        card.setBackground(solid(name.equals(mode) ? Color.rgb(255, 226, 241) : Color.WHITE,
+                18, name.equals(mode) ? pink : Color.rgb(235, 220, 247)));
+        TextView icon = text(name.equals("大小随机") ? "◐" : name.equals("单双随机") ? "◑" :
+                name.equals("四项轮换") ? "✿" : "↻", 19, plum, true);
+        icon.setGravity(Gravity.CENTER);
+        card.addView(icon, lp(-1, 25));
+        TextView label = text(name, 13, ink, true);
+        label.setGravity(Gravity.CENTER);
+        card.addView(label, lp(-1, 23));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -1, 1f);
+        cp.setMargins(dp(4), 0, dp(4), 0);
+        row.addView(card, cp);
+        card.setOnClickListener(v -> {
             mode = name;
             refreshModeButtons();
         });
     }
 
     private void refreshModeButtons() {
+        String[] names = {"大小随机", "单双随机", "四项轮换", "重复上一条"};
         for (int i = 0; i < modeGrid.getChildCount(); i++) {
             LinearLayout row = (LinearLayout) modeGrid.getChildAt(i);
             for (int j = 0; j < row.getChildCount(); j++) {
-                Button b = (Button) row.getChildAt(j);
-                boolean selected = b.getText().toString().equals(mode);
-                b.setTextColor(selected ? Color.WHITE : dark);
-                b.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
-                b.setBackground(shape(selected ? pink : Color.WHITE, 14,
-                        selected ? 0 : Color.rgb(248, 205, 225)));
+                LinearLayout card = (LinearLayout) row.getChildAt(j);
+                String name = names[i * 2 + j];
+                card.setBackground(solid(name.equals(mode) ? Color.rgb(255, 226, 241) : Color.WHITE,
+                        18, name.equals(mode) ? pink : Color.rgb(235, 220, 247)));
             }
         }
     }
@@ -215,7 +214,6 @@ public class MainActivity extends Activity {
             if (comboBag.isEmpty()) refillComboBag();
             value = comboBag.remove(0);
         }
-
         resultText.setText(value);
         last = value;
         previousText.setText("上一条：" + value);
