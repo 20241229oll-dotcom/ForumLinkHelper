@@ -1,4 +1,4 @@
-name: Build Two Android Games
+name: Build Android Games
 on:
   workflow_dispatch:
   push:
@@ -21,7 +21,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
-      - run: gradle --no-daemon clean :app:assembleDebug :heartgame:assembleDebug :baccarat:assembleDebug :sakuramachine:assembleDebug
+      - run: gradle --no-daemon clean :app:assembleDebug :heartgame:assembleDebug :baccarat:assembleDebug :sakuramachine:assembleDebug :dongjianggame:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dongjiang-Village-APK
+          path: dongjianggame/build/outputs/apk/debug/dongjianggame-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: LiuJie-Energy-War-APK
@@ -34,7 +40,6 @@ jobs:
           path: heartgame/build/outputs/apk/debug/heartgame-debug.apk
           if-no-files-found: error
           retention-days: 14
-
       - uses: actions/upload-artifact@v4
         with:
           name: Sakura-Random-APK
