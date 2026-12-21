@@ -4,96 +4,151 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.*;
 import android.view.*;
-import android.widget.Toast;
+import android.content.*;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
+    StoryView game;
+    TextToSpeech voice;
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.rgb(17,25,48));
-        getWindow().setNavigationBarColor(Color.rgb(17,25,48));
-        setContentView(new VillageView(this));
+        getWindow().setStatusBarColor(Color.rgb(13,20,37));
+        getWindow().setNavigationBarColor(Color.rgb(13,20,37));
+        voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) voice.setLanguage(Locale.SIMPLIFIED_CHINESE); });
+        game = new StoryView(this);
+        setContentView(game);
     }
+    @Override protected void onPause(){ super.onPause(); if(game!=null) game.save(); }
+    @Override protected void onDestroy(){ if(voice!=null){voice.stop();voice.shutdown();} super.onDestroy(); }
 
-    static class VillageView extends View {
-        Paint p=new Paint(3); int scene=0, mood=0, hp=100, power=3;
-        String[] lines={"徐太阳：这里就是东江村？总觉得有什么东西在呼唤我。",
-          "香香：太阳！小心，村口出现了奇怪的能量波动！",
-          "徐太阳：别怕，我会保护大家。梦幻之力——觉醒！",
-          "华新春：哼，想阻止我？先通过我的试炼再说！"};
-        String[] names={"徐太阳","香香","徐太阳","华新春"};
-        int[] moods={0,1,2,3};
-        VillageView(android.content.Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-        void paint(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);}
-        void rr(Canvas c,float l,float t,float r,float b,float rad,int color){paint(color);c.drawRoundRect(l,t,r,b,rad,rad,p);}
-        void txt(Canvas c,String s,float x,float y,float size,int color){paint(color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
-        protected void onDraw(Canvas c){
-            float w=getWidth(),h=getHeight(); c.save(); c.scale(w/420f,h/820f);
-            // dusk sky and layered mountain landscape
-            p.setShader(new LinearGradient(0,0,0,520,new int[]{0xff182b55,0xff596b91,0xffe9a77f},null,Shader.TileMode.CLAMP));c.drawRect(0,0,420,560,p);p.setShader(null);
-            paint(0xff293d62);Path m=new Path();m.moveTo(0,430);m.lineTo(65,260);m.lineTo(125,390);m.lineTo(220,230);m.lineTo(330,405);m.lineTo(390,290);m.lineTo(420,360);m.lineTo(420,570);m.lineTo(0,570);m.close();c.drawPath(m,p);
-            paint(0xff425d70);Path hill=new Path();hill.moveTo(0,475);hill.quadTo(160,340,420,470);hill.lineTo(420,600);hill.lineTo(0,600);hill.close();c.drawPath(hill,p);
-            // village houses
-            for(int i=0;i<4;i++){float x=i*118-18;rr(c,x,405-(i%2)*30,x+92,520,5,0xff34465b);paint(0xff8b5660);Path roof=new Path();roof.moveTo(x-8,410-(i%2)*30);roof.lineTo(x+45,365-(i%2)*30);roof.lineTo(x+100,410-(i%2)*30);roof.close();c.drawPath(roof,p);rr(c,x+34,450-(i%2)*30,x+57,520,3,0xffffc98d);}
-            // lanterns
-            for(int i=0;i<5;i++){float x=35+i*88;paint(0xffffd28c);p.setShadowLayer(18,0,0,0xffffb65c);c.drawCircle(x,330+(i%2)*35,5,p);p.clearShadowLayer();paint(0xfff7c878);c.drawLine(x,300+(i%2)*35,x,325+(i%2)*35,p);}
-            // foreground path
-            paint(0xff29374b);Path road=new Path();road.moveTo(155,475);road.lineTo(265,475);road.lineTo(420,820);road.lineTo(0,820);road.close();c.drawPath(road,p);
-            paint(0xff46556a);Path glint=new Path();glint.moveTo(200,480);glint.lineTo(220,480);glint.lineTo(300,820);glint.lineTo(255,820);glint.close();c.drawPath(glint,p);
-            // character stage card
-            rr(c,16,34,404,91,18,0x99303c61);txt(c,"东 江 村   ·   梦 幻 纪 元",30,68,18,0xffffe6c2);txt(c,"章节 01  /  村口的异光",30,111,13,0xffe4e9f6);
-            // anime character portrait in center
-            drawCharacter(c,210,360,scene==1?1:scene==3?3:scene==2?2:0);
-            // HUD
-            rr(c,18,590,402,804,24,0xee111b32);
-            txt(c,names[scene%4],34,620,17,0xffffd99b);
-            txt(c,lines[scene%4],34,651,14,Color.WHITE);
-            rr(c,34,670,386,678,4,0xff34415c);rr(c,34,670,34+352*hp/100f,678,4,0xffe66f83);
-            txt(c,"生命 "+hp+"%",34,700,11,0xffcbd7ee);txt(c,"梦幻之力 "+power,300,700,11,0xffffd99b);
-            // controls
-            button(c,24,724,118,780,"继续",0xffdb9c70);
-            button(c,151,724,245,780,"技能",0xff8c80cb);
-            button(c,254,724,396,780,"行动 / 驾驶",0xff5c9da6);
-            c.restore();
+    class StoryView extends View {
+        Paint p=new Paint(3); Canvas c; float sx,sy;
+        int chapter=0, trust=0, courage=0, energy=5, page=0;
+        boolean journal=false, muted=false;
+        String speaker="徐太阳", line="新学期第一天，我终于来到了大觉寺。听说这里藏着一个没人愿意提起的秘密。";
+        String[] options={"走进教室，先和同学打招呼","去校园里找香香","直接去办公室向黄医生报到"};
+        String location="大觉寺 · 校门";
+        int accent=0xffd7ad78;
+        StoryView(Context x){super(x);setLayerType(View.LAYER_TYPE_SOFTWARE,null);load();}
+        void load(){android.content.SharedPreferences s=getSharedPreferences("dajuesi_save",0);chapter=s.getInt("chapter",0);trust=s.getInt("trust",0);courage=s.getInt("courage",0);energy=s.getInt("energy",5);page=s.getInt("page",0);setBeat();}
+        void save(){getSharedPreferences("dajuesi_save",0).edit().putInt("chapter",chapter).putInt("trust",trust).putInt("courage",courage).putInt("energy",energy).putInt("page",page).apply();}
+        void beat(){
+            switch(chapter){
+            case 0: location="大觉寺 · 校门";speaker="徐太阳";line="新学期第一天，我终于来到了大觉寺。听说这里藏着一个没人愿意提起的秘密。";options=new String[]{"走进教室，认识新同学","去校园里找香香","先去办公室见班主任黄医生"};break;
+            case 1: location="大觉寺 · 教室";speaker="燕";line="燕把课本放到桌上，笑着说：\u201c你就是徐太阳吧？文杰和罗宾也在，放学一起去东江村逛逛？\u201d";options=new String[]{"爽快答应，和大家交朋友","问问学校最近有什么奇怪传闻","礼貌拒绝，先认真上课"};break;
+            case 2: location="大觉寺 · 林荫长廊";speaker="香香";line="香香快步走来：\u201c徐太阳！你可算来了。黄医生今天好像心情不太好，你去办公室时小心一点。\u201d";options=new String[]{"谢谢香香，问她发生了什么","开玩笑说我才不怕黄医生","邀请香香放学一起去东江村"};break;
+            case 3: location="大觉寺 · 班主任办公室";speaker="黄医生";line="黄医生抬起头，敲了敲桌面：\u201c徐太阳，你刚来就和同学到处聊天？先把昨天的情况解释清楚。\u201d";options=new String[]{"认真解释，询问具体原因","坚持自己的说法，不接受无理指责","请香香和燕帮忙说明情况"};break;
+            case 4: location="东江村 · 老街";speaker="文杰";line="文杰压低声音：\u201c我们查过了，大觉寺旧图书室有一本失踪的值日记录。罗宾说，里面可能写着黄医生一直在找的东西。\u201d";options=new String[]{"和文杰、罗宾一起调查","先回去问香香的看法","暂时不冒险，收集更多线索"};break;
+            case 5: location="大觉寺 · 旧图书室";speaker="罗宾";line="罗宾从书架后抽出一本旧册子。纸页上写着徐太阳的名字，日期却是很多年前。";options=new String[]{"翻开记录本，寻找真相","把记录本交给黄医生","先拍下内容，再和朋友商量"};break;
+            case 6: location="东江村 · 河边夜路";speaker="香香";line="夜风吹过河面。香香轻声说：\u201c不管记录本里写了什么，我们都一起面对，好吗？\u201d";options=new String[]{"告诉香香：我们是伙伴","坦白自己其实有点害怕","约好明天和所有朋友一起查清楚"};break;
+            default: location="大觉寺 · 新的开始";speaker="徐太阳";line="天亮了。大觉寺的故事才刚刚开始。朋友、秘密和选择，将决定徐太阳接下来走向哪里。";options=new String[]{"重新回顾故事","继续探索东江村","保存进度，稍后再玩"};break;
+            }
         }
-        void button(Canvas c,float l,float t,float r,float b,String s,int col){rr(c,l,t,r,b,16,0xfff5e7d6);rr(c,l+2,t+2,r-2,b-2,14,col);txt(c,s,l+15,t+35,14,Color.WHITE);}
-        void drawCharacter(Canvas c,float x,float y,int expression){
-            // soft aura
-            paint(0x447bd8ff);p.setShadowLayer(30,0,0,0xff8bdfff);c.drawCircle(x,y-40,112,p);p.clearShadowLayer();
-            // hair behind head
-            paint(0xff26324e);RectF hair=new RectF(x-73,y-153,x+73,y+48);c.drawOval(hair,p);
-            // neck and clothes
-            paint(0xffffd5c8);rr(c,x-19,y+34,x+20,y+88,10,0xffffd5c8);
-            paint(0xffe9edf7);Path shirt=new Path();shirt.moveTo(x-22,y+66);shirt.lineTo(x-65,y+100);shirt.lineTo(x-80,y+188);shirt.lineTo(x+80,y+188);shirt.lineTo(x+65,y+100);shirt.lineTo(x+22,y+66);shirt.close();c.drawPath(shirt,p);
-            paint(0xff5d78a8);Path jacket=new Path();jacket.moveTo(x-23,y+68);jacket.lineTo(x-60,y+105);jacket.lineTo(x-35,y+185);jacket.lineTo(x,y+122);jacket.lineTo(x+35,y+185);jacket.lineTo(x+60,y+105);jacket.lineTo(x+23,y+68);jacket.close();c.drawPath(jacket,p);
-            // face
-            paint(0xffffddcf);RectF face=new RectF(x-53,y-127,x+53,y+42);c.drawOval(face,p);
-            // fringe
-            paint(0xff303b5b);Path fringe=new Path();fringe.moveTo(x-55,y-75);fringe.quadTo(x-68,y-162,x-3,y-157);fringe.quadTo(x+67,y-164,x+57,y-76);fringe.quadTo(x+25,y-108,x+8,y-88);fringe.quadTo(x-7,y-124,x-23,y-91);fringe.quadTo(x-39,y-70,x-55,y-75);fringe.close();c.drawPath(fringe,p);
-            // expressive eyes, brows
-            paint(0xff35405b);p.setStrokeWidth(3);c.drawLine(x-35,y-64,x-15,y-68,p);c.drawLine(x+15,y-68,x+35,y-64,p);
-            paint(0xff354c70);c.drawOval(new RectF(x-34,y-57,x-12,y-31),p);c.drawOval(new RectF(x+12,y-57,x+34,y-31),p);
-            paint(0xff101a32);c.drawCircle(x-23,y-43,8,p);c.drawCircle(x+23,y-43,8,p);
-            paint(Color.WHITE);c.drawCircle(x-26,y-48,3,p);c.drawCircle(x+20,y-48,3,p);
-            // mouth varies with dialogue emotion
-            paint(0xffb85f70);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);
-            if(expression==1)c.drawOval(new RectF(x-8,y+2,x+8,y+16),p);
-            else if(expression==3)c.drawLine(x-9,y+10,x+9,y+10,p);
-            else {RectF smile=new RectF(x-11,y+1,x+11,y+18);c.drawArc(smile,10,160,false,p);}
+        void setBeat(){beat();}
+        void choose(int n){
+            if(chapter==0){chapter=n==0?1:n==1?2:3;}
+            else if(chapter==1){trust+=n==0?2:n==1?1:0;chapter=n==1?4:2;}
+            else if(chapter==2){trust+=n==2?2:1;chapter=n==1?3:4;}
+            else if(chapter==3){courage+=n==1?2:1;chapter=n==2?1:4;}
+            else if(chapter==4){trust+=n==0?2:1;chapter=n==1?2:5;}
+            else if(chapter==5){courage+=n==0?2:1;chapter=6;}
+            else if(chapter==6){trust+=n==0?2:1;chapter=7;}
+            else {if(n==0){chapter=0;trust=0;courage=0;}else if(n==1)chapter=4;else save();}
+            energy=Math.max(0,energy-1);if(energy==0)energy=5;
+            page++;beat();save();invalidate();speak();
+        }
+        void speak(){if(!muted&&voice!=null)voice.speak(speaker+"。"+line,TextToSpeech.QUEUE_FLUSH,null,"storyline");}
+        void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);p.clearShadowLayer();}
+        void round(float l,float t,float r,float b,float rad,int color){fill(color);c.drawRoundRect(l,t,r,b,rad,rad,p);}
+        void text(String s,float x,float y,float size,int color,boolean bold){fill(color);p.setTypeface(Typeface.create("sans-serif"+(bold?"-medium":""),bold?Typeface.BOLD:Typeface.NORMAL));p.setTextSize(size);c.drawText(s,x,y,p);}
+        void path(int color,float... pts){fill(color);Path q=new Path();q.moveTo(pts[0],pts[1]);for(int i=2;i<pts.length;i+=2)q.lineTo(pts[i],pts[i+1]);q.close();c.drawPath(q,p);}
+        @Override protected void onDraw(Canvas canvas){
+            c=canvas;sx=getWidth()/420f;sy=getHeight()/900f;c.save();c.scale(sx,sy);
+            drawWorld();drawHeader();if(journal)drawJournal();else drawDialogue();c.restore();
+        }
+        void drawWorld(){
+            int top=chapter==6?0xff111c35:chapter==4||chapter==5?0xff25364c:0xff50617a;
+            int bottom=chapter==6?0xff39415c:0xffd6a98a;
+            p.setShader(new LinearGradient(0,0,0,590,new int[]{top,0xff77849a,bottom},null,Shader.TileMode.CLAMP));c.drawRect(0,0,420,900,p);p.setShader(null);
+            // distant ridges, atmospheric depth
+            path(0xff394a62,0,430,70,280,132,390,214,250,310,400,420,300,420,570,0,570);
+            path(0xff59677a,0,485,90,370,175,455,270,340,420,480,420,640,0,640);
+            // architecture changes by location
+            if(chapter<=3||chapter==5){
+                for(int i=0;i<5;i++){float x=-20+i*94;round(x,390-(i%2)*32,x+88,565,5,0xffc8b9a6);path(0xff5b4d52,x-8,395-(i%2)*32,x+42,345-(i%2)*32,x+96,395-(i%2)*32);round(x+13,440-(i%2)*32,x+34,478-(i%2)*32,3,0xff52647b);round(x+51,440-(i%2)*32,x+72,478-(i%2)*32,3,0xff52647b);}
+                round(150,290,270,510,7,0xffd8cbb7);path(0xff6e5860,135,300,210,230,285,300);round(195,410,228,510,3,0xff765b52);
+                text("大觉寺",174,325,16,0xff4a4550,true);
+            } else {
+                for(int i=0;i<5;i++){float x=-25+i*95;round(x,420-(i%2)*25,x+95,575,5,0xffa98d7d);path(0xff594c53,x-8,425-(i%2)*25,x+43,375-(i%2)*25,x+102,425-(i%2)*25);round(x+36,465-(i%2)*25,x+58,575,2,0xff5a4c50);}
+                // river ribbon
+                path(0xff526f83,0,580,120,530,210,580,315,540,420,590,420,680,0,680);
+            }
+            // trees with soft canopy
+            for(int i=0;i<7;i++){float x=18+i*66,y=390+(i%3)*28;round(x-4,y,x+5,y+100,4,0xff514b4b);fill(i%2==0?0xff455d5a:0xff59685f);p.setShadowLayer(12,0,4,0x667b8d7c);c.drawCircle(x,y-18,28,p);p.clearShadowLayer();}
+            // foreground path / cinematic vignette
+            path(0xff9a887b,135,535,285,535,420,900,0,900);
+            path(0x33fff0d6,195,550,220,550,295,900,255,900);
+            // warm floating dust
+            for(int i=0;i<18;i++){float x=(i*73+chapter*19)%410,y=170+(i*47)%380;fill(0x55fff0c7);c.drawCircle(x,y,1.5f+(i%3),p);}
+            // main character stage, different pose / mood
+            drawPerson(210,430,0,chapter==3?2:chapter==6?1:0);
+            if(chapter==2||chapter==6)drawPerson(320,455,1,1);
+            if(chapter==1||chapter==4)drawPerson(320,455,2,0);
+            if(chapter==3)drawPerson(320,450,3,2);
+            if(chapter==5)drawPerson(320,455,4,1);
+            // cinematic lower fade
+            p.setShader(new LinearGradient(0,520,0,760,0x0010192d,0xee10192d,Shader.TileMode.CLAMP));c.drawRect(0,520,420,760,p);p.setShader(null);
+        }
+        void drawPerson(float x,float y,int who,int mood){
+            // portrait-like full figure, custom silhouette and palette per cast
+            int hair=who==1?0xff4a304a:who==2?0xff3c3540:who==3?0xff554338:who==4?0xff292c3a:0xff29354b;
+            int coat=who==1?0xffbd8197:who==2?0xff627f83:who==3?0xff756d83:who==4?0xff52606b:0xff536b91;
+            fill(0x330c1425);c.drawOval(new RectF(x-46,y+135,x+48,y+153),p);
+            fill(0xffe6c9b3);round(x-11,y+42,x+12,y+76,8,0xffe6c9b3);
+            path(coat,x-18,y+65,x-43,y+95,x-52,y+158,x+52,y+158,x+43,y+95,x+18,y+65);
+            fill(0xfff0d9c9);c.drawOval(new RectF(x-31,y-42,x+31,y+50),p);
+            fill(hair);c.drawOval(new RectF(x-34,y-53,x+34,y+25),p);
+            fill(0xfff0d9c9);c.drawOval(new RectF(x-28,y-34,x+28,y+48),p);
+            path(hair,x-31,y-6,x-34,y-44,x-12,y-57,x+21,y-51,x+34,y-24,x+20,y-31,x+5,y-17,x-9,y-31);
+            fill(0xff594957);p.setStrokeWidth(2.3f);c.drawLine(x-19,y-5,x-8,y-7,p);c.drawLine(x+8,y-7,x+19,y-5,p);
+            fill(0xff39445b);c.drawOval(new RectF(x-19,y,x-8,y+12),p);c.drawOval(new RectF(x+8,y,x+19,y+12),p);
+            fill(Color.WHITE);c.drawCircle(x-13,y+3,2.6f,p);c.drawCircle(x+14,y+3,2.6f,p);
+            fill(0xffad6b70);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f);
+            if(mood==2)c.drawOval(new RectF(x-5,y+25,x+5,y+35),p);else if(mood==1)c.drawLine(x-6,y+31,x+6,y+28,p);else c.drawArc(new RectF(x-7,y+25,x+7,y+37),10,160,false,p);
             p.setStyle(Paint.Style.FILL);
-            // blush
-            paint(0x55ef8294);c.drawOval(new RectF(x-47,y-10,x-29,y+1),p);c.drawOval(new RectF(x+29,y-10,x+47,y+1),p);
-            // hair highlights
-            paint(0xff7186b2);p.setStrokeWidth(3);p.setStyle(Paint.Style.STROKE);c.drawArc(new RectF(x-45,y-145,x+42,y-72),195,95,false,p);p.setStyle(Paint.Style.FILL);
-            // role label
-            rr(c,x-52,y+205,x+52,y+232,12,0xcc18233d);txt(c,scene==1?"香香":scene==3?"华新春":"徐太阳",x-35,y+224,13,0xffffe4b5);
+            if(who==1){fill(0x66e58eaa);c.drawCircle(x-22,y+20,5,p);c.drawCircle(x+22,y+20,5,p);}
+        }
+        void drawHeader(){
+            round(18,26,402,104,20,0xb9162035);text("东 江 村   /   大 觉 寺 风 云",34,57,17,0xffffe7c8,true);text("CHAPTER  "+String.format(Locale.US,"%02d",Math.min(chapter+1,8))+"     "+location,34,82,11,0xffd5d9e2,false);
+            round(25,116,395,152,14,0x99202c43);text("关系 "+trust+"     勇气 "+courage+"     精力 "+energy,43,139,12,0xffffdfb0,true);
+            round(334,166,395,207,12,0xbb18233a);text("日志",345,192,12,Color.WHITE,true);
+        }
+        void drawDialogue(){
+            round(18,625,402,880,24,0xf0142036);
+            round(34,646,151,680,12,0xffd6ad7c);text(speaker,47,669,15,0xff263044,true);
+            text(line,37,714,14,0xfff5f0e9,false);
+            // split long text into a second line for compact phone screen
+            text("选择你的回应：",37,759,12,0xffc9d4e4,true);
+            for(int i=0;i<3;i++){float y=774+i*32;round(34,y,386,y+27,9,0xff34445e);text((i+1)+"  "+options[i],45,y+18,11,0xfff5e8d5,false);}
+            text("触碰选项推进剧情   ·   自动保存",37,873,10,0xff9caec5,false);
+        }
+        void drawJournal(){
+            round(18,620,402,880,24,0xf0142036);text("故事档案 / 人物关系",36,660,20,0xffffdfb0,true);
+            text("徐太阳：大觉寺的新生，正在寻找旧记录的秘密。",36,705,12,Color.WHITE,false);
+            text("香香：可靠的朋友，愿意陪太阳一起面对难题。",36,737,12,Color.WHITE,false);
+            text("燕、文杰、罗宾：同班伙伴，各自掌握不同线索。",36,769,12,Color.WHITE,false);
+            text("黄医生：班主任，态度严厉，似乎隐瞒着往事。",36,801,12,Color.WHITE,false);
+            text("当前关系 "+trust+"   勇气 "+courage+"   已作选择 "+page,36,843,12,0xffffdfb0,true);
+            round(280,830,384,866,10,0xff9b7894);text("返回故事",292,853,11,Color.WHITE,true);
         }
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             if(e.getAction()!=MotionEvent.ACTION_UP)return true;
-            float x=e.getX()*420/getWidth(),y=e.getY()*820/getHeight();
-            if(y>715&&x<145){scene=(scene+1)%4;mood=scene;invalidate();}
-            else if(y>715&&x<250){power=Math.min(9,power+1);hp=Math.max(10,hp-3);scene=2;invalidate();}
-            else if(y>715){hp=Math.max(0,hp-8);scene=3;invalidate();Toast.makeText(getContext(),"行动模式：东江村街道探索",Toast.LENGTH_SHORT).show();}
-            else {scene=(scene+1)%4;invalidate();}
+            float x=e.getX()/sx,y=e.getY()/sy;
+            if(y>160&&y<220&&x>315){journal=!journal;invalidate();return true;}
+            if(journal){journal=false;invalidate();return true;}
+            if(y>=770&&y<=875){int n=Math.min(2,Math.max(0,(int)((y-774)/32)));choose(n);}
+            else if(y>620){choose(0);}
             return true;
         }
     }
