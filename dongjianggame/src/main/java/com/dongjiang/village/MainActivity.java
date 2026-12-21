@@ -11,7 +11,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(Color.rgb(17,25,48));
         getWindow().setNavigationBarColor(Color.rgb(17,25,48));
-        setContentView(new VillageView());
+        setContentView(new VillageView(this));
     }
 
     static class VillageView extends View {
