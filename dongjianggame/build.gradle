@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.dongjiang.village'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.dongjiang.village'
+        minSdk 25
+        targetSdk 28
+        versionCode 1
+        versionName '0.1'
+    }
+}
