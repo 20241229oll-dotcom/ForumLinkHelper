@@ -140,11 +140,23 @@ public class MainActivity extends Activity {
             round(25,116,395,152,14,0x99202c43);text("关系 "+trust+"     勇气 "+courage+"     精力 "+energy,43,139,12,0xffffdfb0,true);
             round(334,166,395,207,12,0xbb18233a);text("日志",345,192,12,Color.WHITE,true);
         }
+        void drawWrapped(String value,float x,float y,float maxWidth,float size,int color,int maxLines){
+            fill(color);p.setTextSize(size);p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+            StringBuilder row=new StringBuilder();int count=0;
+            for(int i=0;i<value.length();i++){
+                char ch=value.charAt(i);String candidate=row.toString()+ch;
+                if(p.measureText(candidate)>maxWidth && row.length()>0){
+                    c.drawText(row.toString(),x,y+count*(size+7),p);count++;row.setLength(0);
+                    if(count>=maxLines-1){break;}
+                }
+                row.append(ch);
+            }
+            if(count<maxLines)c.drawText(row.toString(),x,y+count*(size+7),p);
+        }
         void drawDialogue(){
             round(18,625,402,880,24,0xf0142036);
             round(34,646,151,680,12,0xffd6ad7c);text(speaker,47,669,15,0xff263044,true);
-            text(line,37,714,14,0xfff5f0e9,false);
-            // split long text into a second line for compact phone screen
+            drawWrapped(line,37,708,345,13,0xfff5f0e9,3);
             text("选择你的回应：",37,759,12,0xffc9d4e4,true);
             for(int i=0;i<3;i++){float y=774+i*32;round(34,y,386,y+27,9,0xff34445e);text((i+1)+"  "+options[i],45,y+18,11,0xfff5e8d5,false);}
             text("触碰选项推进剧情   ·   自动保存",37,873,10,0xff9caec5,false);
