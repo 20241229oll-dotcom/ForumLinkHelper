@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(6);
         page.addView(modeGrid, mp);
         addModeRow("大小随机", "单双随机");
-        addModeRow("四项轮换", "重复上一条");
+        addModeRow("四项轮换", "全项随机");
 
         TextView generate = text("✧    开始生成    ✧", 17, Color.WHITE, true);
         generate.setGravity(Gravity.CENTER);
@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
         card.setBackground(solid(name.equals(mode) ? Color.rgb(255, 226, 241) : Color.WHITE,
                 18, name.equals(mode) ? pink : Color.rgb(235, 220, 247)));
         TextView icon = text(name.equals("大小随机") ? "◐" : name.equals("单双随机") ? "◑" :
-                name.equals("四项轮换") ? "✿" : "↻", 19, plum, true);
+                name.equals("四项轮换") ? "✿" : "✧", 19, plum, true);
         icon.setGravity(Gravity.CENTER);
         card.addView(icon, lp(-1, 25));
         TextView label = text(name, 13, ink, true);
@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshModeButtons() {
-        String[] names = {"大小随机", "单双随机", "四项轮换", "重复上一条"};
+        String[] names = {"大小随机", "单双随机", "四项轮换", "全项随机"};
         for (int i = 0; i < modeGrid.getChildCount(); i++) {
             LinearLayout row = (LinearLayout) modeGrid.getChildAt(i);
             for (int j = 0; j < row.getChildCount(); j++) {
@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         String value;
         if ("大小随机".equals(mode)) value = random.nextBoolean() ? "大" : "小";
         else if ("单双随机".equals(mode)) value = random.nextBoolean() ? "单" : "双";
-        else if ("重复上一条".equals(mode)) value = last.isEmpty() ? all[random.nextInt(all.length)] : last;
+        else if ("全项随机".equals(mode)) value = all[random.nextInt(all.length)];
         else {
             if (comboBag.isEmpty()) refillComboBag();
             value = comboBag.remove(0);
