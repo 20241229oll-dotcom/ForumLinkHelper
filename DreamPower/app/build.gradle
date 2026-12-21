@@ -1,0 +1,2 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.menghuan.zhili'; compileSdk 33; defaultConfig { applicationId 'com.menghuan.zhili'; minSdk 25; targetSdk 28; versionCode 1; versionName '1.0' } }
