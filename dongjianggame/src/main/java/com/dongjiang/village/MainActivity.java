@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(Color.rgb(13,20,37));
         getWindow().setNavigationBarColor(Color.rgb(13,20,37));
-        voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) voice.setLanguage(Locale.SIMPLIFIED_CHINESE); });
+        voice = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) { voice.setLanguage(Locale.SIMPLIFIED_CHINESE); voice.setSpeechRate(0.96f); } });
         game = new StoryView(this);
         setContentView(game);
     }
@@ -58,7 +58,23 @@ public class MainActivity extends Activity {
             energy=Math.max(0,energy-1);if(energy==0)energy=5;
             page++;beat();save();invalidate();speak();
         }
-        void speak(){if(!muted&&voice!=null)voice.speak(speaker+"。"+line,TextToSpeech.QUEUE_FLUSH,null,"storyline");}
+        void speak(){
+            if(muted||voice==null)return;
+            // Choose a distinct installed Chinese voice for each character where the device provides one.
+            java.util.List<android.speech.tts.Voice> pool=new java.util.ArrayList<>();
+            if(voice.getVoices()!=null) for(android.speech.tts.Voice v:voice.getVoices())
+                if(v.getLocale()!=null && v.getLocale().getLanguage().equals("zh")) pool.add(v);
+            String[] cast={"徐太阳","香香","燕","文杰","罗宾","黄医生"};
+            int index=0; for(int i=0;i<cast.length;i++) if(cast[i].equals(speaker)) index=i;
+            if(!pool.isEmpty()){
+                // Different characters receive different installed voice profiles when available.
+                android.speech.tts.Voice selected=pool.get(index%pool.size());
+                try{voice.setVoice(selected);}catch(Exception ignored){}
+            }
+            voice.setSpeechRate(speaker.equals("黄医生")?0.88f:speaker.equals("香香")?1.02f:0.96f);
+            voice.setPitch(speaker.equals("香香")?1.18f:speaker.equals("黄医生")?0.82f:speaker.equals("罗宾")?0.92f:1.0f);
+            voice.speak(speaker+"。"+line,TextToSpeech.QUEUE_FLUSH,null,"storyline");
+        }
         void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);p.clearShadowLayer();}
         void round(float l,float t,float r,float b,float rad,int color){fill(color);c.drawRoundRect(l,t,r,b,rad,rad,p);}
         void text(String s,float x,float y,float size,int color,boolean bold){fill(color);p.setTypeface(Typeface.create("sans-serif"+(bold?"-medium":""),bold?Typeface.BOLD:Typeface.NORMAL));p.setTextSize(size);c.drawText(s,x,y,p);}
