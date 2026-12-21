@@ -6,7 +6,6 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.*;
 import android.speech.tts.TextToSpeech;
-import android.media.*;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -17,79 +16,69 @@ public class MainActivity extends Activity {
   @Override protected void onDestroy(){if(game!=null)game.close();super.onDestroy();}
 
   static class Game extends View {
-    Paint p=new Paint(3); TextToSpeech tts; ToneGenerator tone; long last=0; int page=0,chapter=0,hp=100,bossHp=100,energy=0,choice=0;
-    float heroX=.27f,bossX=.76f; boolean left,right,hit,jump; String line="翔翔：太阳，我会帮你查清真相。";
-    final String[] chapters={
-      "翔翔发现黄医生的骗局，却被许永平骗走证据。徐太阳必须救回翔翔。",
-      "霸道总裁潘永杰突然出现，声称要带走翔翔；白旭东也加入争夺。有人暗中帮助太阳，有人设局欺负太阳。",
-      "黄医生操纵众人反目。太阳要揭穿骗局、救回翔翔，并面对最后的强敌。"
+    Paint p=new Paint(3); TextToSpeech tts; long last=0;
+    int scene=0,chapter=0,hp=100,enemyHp=100,weapon=0,dialog=0;
+    float heroX=.22f,heroY=.72f,enemyX=.76f;
+    String message="香香：徐太阳，前面的石门有古怪。";
+    final String[] chapters={"第一章·雾岭入口","第二章·沉船暗河","第三章·千机石宫","第四章·黄泉祭坛"};
+    final String[] dialogue={
+      "香香：徐太阳，地图上的标记就在这座山下面。\n徐太阳：先找到入口，别碰两边的石像。",
+      "香香：水底好像有东西在发光。\n徐太阳：小心，那不是宝物，是守墓机关。",
+      "香香：黄一城的人已经先我们一步。\n徐太阳：那就追上去，拿到他们带走的铜印。",
+      "香香：白雪动物又改变主意了。\n徐太阳：我早就不相信她。黄一城就在里面。"
     };
-    Game(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);tone=new ToneGenerator(AudioManager.STREAM_MUSIC,65);tts=new TextToSpeech(c,s->{if(s==TextToSpeech.SUCCESS){tts.setLanguage(Locale.CHINESE);tts.setSpeechRate(1f);speak("太阳觉醒，终极对决。翔翔会帮助徐太阳，但这场感情与阴谋的风暴才刚刚开始。");}});}
-    void speak(String s){if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"story");}
-    void start(){postInvalidate();} void stop(){} void close(){if(tts!=null){tts.stop();tts.shutdown();}if(tone!=null)tone.release();}
-    void sound(){if(tone!=null)tone.startTone(ToneGenerator.TONE_PROP_ACK,90);}
-    int col(String s){return Color.parseColor(s);}
-    void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
-    void rect(float l,float t,float r,float b,int color){fill(color);c.drawRect(l,t,r,b,p);}
-    void round(float l,float t,float r,float b,int color,float rad){fill(color);c.drawRoundRect(l,t,r,b,rad,rad,p);}
-    void txt(String s,float x,float y,int size,int color){fill(color);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(size);c.drawText(s,x,y,p);}
+    Game(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);tts=new TextToSpeech(c,s->{if(s==TextToSpeech.SUCCESS){tts.setLanguage(Locale.CHINESE);tts.setSpeechRate(1f);say("徐太阳与香香，幽冥龙墓。");}});}
+    void say(String s){if(tts!=null)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"story");}
+    void start(){invalidate();} void stop(){} void close(){if(tts!=null){tts.stop();tts.shutdown();}}
     Canvas c; float W,H;
-    @Override protected void onDraw(Canvas cv){super.onDraw(cv);c=cv;W=getWidth();H=getHeight();if(page==0)cover();else if(page==1)story();else if(page==2)fight();else if(page==3)chapterWin();else if(page==4)ending();else failed();}
-    void background(){
-      p.setShader(new LinearGradient(0,0,0,H,col("#17152F"),col("#B65D8E"),Shader.TileMode.CLAMP));c.drawRect(0,0,W,H,p);p.setShader(null);
-      // perspective arena
-      Path far=new Path();far.moveTo(W*.12f,H*.46f);far.lineTo(W*.88f,H*.46f);far.lineTo(W,H*.83f);far.lineTo(0,H*.83f);far.close();fill(col("#55456F"));c.drawPath(far,p);
-      for(int i=0;i<7;i++){float y=H*(.49f+i*.048f);p.setColor(0x447FEAFF);p.setStrokeWidth(1+i*.3f);c.drawLine(W*.08f,y,W*.92f,y,p);}
-      for(int i=0;i<9;i++){float x=W*(.12f+i*.095f);p.setColor(0x557FEAFF);c.drawLine(W*.5f,H*.46f,x,H*.83f,p);}
-      rect(0,H*.83f,W,H,col("#252238"));
-      // city skyline
-      for(int i=0;i<11;i++){float x=i*W/10f;float bh=H*(.12f+(i%4)*.035f);round(x,H*.46f-bh,x+W*.07f,H*.47f,col("#302A50"),4);}
-      fill(col("#FFD0E4"));for(int i=0;i<22;i++)c.drawCircle((i*83)%W,(i*37)%(int)(H*.45f),2,p);
+    int color(String s){return Color.parseColor(s);}
+    void fill(int v){p.setColor(v);p.setStyle(Paint.Style.FILL);p.setShader(null);}
+    void rect(float a,float b,float d,float e,int v){fill(v);c.drawRect(a,b,d,e,p);}
+    void round(float a,float b,float d,float e,int v,float r){fill(v);c.drawRoundRect(a,b,d,e,r,r,p);}
+    void text(String s,float x,float y,int z,int v){fill(v);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(z);c.drawText(s,x,y,p);}
+    void line(float x,float y,float a,float b,int v,float sw){p.setColor(v);p.setStrokeWidth(sw);c.drawLine(x,y,a,b,p);}
+    void cave(){
+      p.setShader(new LinearGradient(0,0,0,H,color("#07131D"),color("#263A3B"),Shader.TileMode.CLAMP));c.drawRect(0,0,W,H,p);p.setShader(null);
+      Path roof=new Path();roof.moveTo(0,0);roof.lineTo(W*.12f,H*.20f);roof.lineTo(W*.32f,H*.12f);roof.lineTo(W*.52f,H*.22f);roof.lineTo(W*.75f,H*.10f);roof.lineTo(W,H*.23f);roof.lineTo(W,0);roof.close();fill(color("#080D15"));c.drawPath(roof,p);
+      Path floor=new Path();floor.moveTo(0,H*.68f);floor.lineTo(W*.18f,H*.55f);floor.lineTo(W*.83f,H*.55f);floor.lineTo(W,H*.68f);floor.lineTo(W,H);floor.lineTo(0,H);floor.close();fill(color("#38413B"));c.drawPath(floor,p);
+      for(int i=0;i<7;i++){float x=W*(.06f+i*.145f);round(x,H*.30f,x+W*.055f,H*.61f,color("#333B38"),5);rect(x+W*.012f,H*.34f,x+W*.043f,H*.56f,color("#62634E"));}
+      fill(color("#D4A65B"));c.drawCircle(W*.50f,H*.32f,Math.min(W,H)*.10f,p);fill(color("#1B2224"));c.drawCircle(W*.50f,H*.32f,Math.min(W,H)*.075f,p);
+      for(int i=0;i<18;i++){float x=(i*97)%Math.max(1,(int)W);float y=(i*53)%(Math.max(1,(int)(H*.65f)));fill(0x668BC9A8);c.drawCircle(x,y,2,p);}
     }
-    void person(float x,float base,float scale,int coat,int hair,boolean girl,boolean boss){
-      c.save();c.translate(x,base);c.scale(scale,scale);
-      // cast shadow / feet
-      fill(0x55000000);c.drawOval(-37,0,40,12,p);
-      round(-25,-80, -4,-8,col("#202035"),8);round(5,-80,26,-8,col("#202035"),8);
-      round(-34,-155,34,-68,coat,18);
-      fill(col("#EBC0A8"));c.drawCircle(0,-174,25,p);
-      fill(hair);Path h=new Path();h.moveTo(-26,-178);h.lineTo(-22,-207);h.lineTo(-5,-196);h.lineTo(13,-210);h.lineTo(27,-184);h.lineTo(20,-164);h.lineTo(-24,-164);h.close();c.drawPath(h,p);
-      fill(col("#30243A"));c.drawCircle(-8,-174,2.5f,p);c.drawCircle(9,-174,2.5f,p);
-      if(girl){fill(col("#F5B7D0"));c.drawCircle(-24,-198,15,p);c.drawCircle(24,-198,15,p);}
-      if(boss){fill(col("#E8D18A"));c.drawRect(-20,-149,20,-144,p);round(28,-144,48,-130,col("#C4A9FF"),5);}
+    void person(float x,float y,float scale,int coat,boolean girl,boolean enemy){
+      c.save();c.translate(x*W,y*H);c.scale(scale,scale);
+      fill(0x55000000);c.drawOval(-25,0,27,9,p);
+      round(-18,-52,-3,-4,color("#20232A"),5);round(3,-52,18,-4,color("#20232A"),5);
+      round(-25,-105,25,-45,coat,10);fill(color("#D9AE91"));c.drawCircle(0,-116,17,p);
+      fill(color(girl?"#34202B":"#101820"));c.drawArc(-18,-136,18,-104,180,180,true,p);c.drawRect(-17,-122,17,-115,p);
+      fill(color("#171820"));c.drawCircle(-6,-117,2,p);c.drawCircle(6,-117,2,p);
+      if(girl){fill(color("#C95B79"));c.drawCircle(-18,-129,9,p);c.drawCircle(18,-129,9,p);}
+      if(enemy){fill(color("#B83E32"));c.drawRect(-22,-98,22,-93,p);}
       c.restore();
     }
-    void cover(){background();txt("太阳觉醒",W*.29f,H*.24f,58,Color.WHITE);txt("终极对决",W*.34f,H*.34f,38,col("#FFD77D"));person(W*.42f,H*.78f,1.35f,col("#2865A8"),col("#171526"),false,false);person(W*.62f,H*.78f,1.12f,col("#E65C9A"),col("#69304F"),true,false);round(W*.35f,H*.84f,W*.65f,H*.95f,col("#FFE2F0"),16);txt("开始故事",W*.42f,H*.91f,24,col("#39233E"));txt("3D透视舞台 · 剧情格斗 · 多角色关系",W*.20f,H*.99f,17,Color.WHITE);}
-    void story(){background();txt("第 "+(chapter+1)+" 章  "+(chapter==0?"谎言与约定":chapter==1?"霸总争夺战":"真相觉醒"),W*.16f,H*.16f,32,col("#FFE08A"));person(W*.32f,H*.72f,1.1f,col("#2865A8"),col("#171526"),false,false);person(W*.68f,H*.72f,1.05f,col("#E65C9A"),col("#69304F"),true,false);round(W*.10f,H*.77f,W*.90f,H*.92f,0xDD17152D,14);txt(chapters[chapter],W*.13f,H*.83f,20,Color.WHITE);txt("点击继续",W*.43f,H*.96f,19,col("#FFE08A"));}
-    void fight(){background();person(heroX*W,H*.83f,1.12f,col("#2865A8"),col("#171526"),false,false);person(bossX*W,H*.83f,1.12f,col("#4B263A"),col("#171526"),false,true);
-      person(W*.86f,H*.72f,.58f,col("#E65C9A"),col("#69304F"),true,false);
-      round(18,15,W*.30f,39,0xBB11101F,10);round(23,20,23+(W*.25f)*hp/100f,34,col("#FF527D"),8);txt("徐太阳 "+hp,25,60,16,Color.WHITE);
-      round(W*.70f,15,W-18,39,0xBB11101F,10);round(W*.705f,20,W*.705f+(W*.285f)*bossHp/100f,34,col("#FFB64E"),8);txt("对手 "+bossHp,W*.72f,60,16,Color.WHITE);
-      txt(line,W*.24f,H*.16f,18,Color.WHITE);
-      round(15,H*.85f,85,H*.98f,0xDDFFFFFF,15);txt("◀",37,H*.94f,27,col("#25213A"));
-      round(92,H*.85f,162,H*.98f,0xDDFFFFFF,15);txt("▶",115,H*.94f,27,col("#25213A"));
-      round(W*.68f,H*.85f,W*.78f,H*.98f,0xDDFFFFFF,15);txt("拳击",W*.70f,H*.94f,19,col("#25213A"));
-      round(W*.80f,H*.85f,W*.90f,H*.98f,0xDDFFFFFF,15);txt("技能",W*.82f,H*.94f,19,col("#25213A"));
-      round(W*.92f,H*.85f,W*.99f,H*.98f,0xDDFFFFFF,15);txt("闪避",W*.925f,H*.94f,17,col("#25213A"));
+    void hud(){round(14,12,W*.28f,34,0xCC000000,8);round(18,17,18+(W*.25f)*hp/100f,29,color("#4DBB75"),5);text("徐太阳  "+hp,22,53,15,Color.WHITE);text(chapters[chapter],W*.39f,28,18,color("#E8D39C"));}
+    void controls(){round(16,H*.84f,82,H*.98f,0xCCFFFFFF,13);text("移动",30,H*.93f,18,color("#17212A"));round(W*.67f,H*.84f,W*.77f,H*.98f,0xCCFFFFFF,13);text("攻击",W*.685f,H*.93f,18,color("#17212A"));round(W*.79f,H*.84f,W*.89f,H*.98f,0xCCFFFFFF,13);text("武器",W*.805f,H*.93f,18,color("#17212A"));round(W*.91f,H*.84f,W*.99f,H*.98f,0xCCFFFFFF,13);text("闪避",W*.92f,H*.93f,16,color("#17212A"));}
+    void dialogue(){round(W*.08f,H*.70f,W*.92f,H*.84f,0xE8172028,12);String[] a=message.split("\n");for(int i=0;i<a.length;i++)text(a[i],W*.11f,H*(.755f+i*.045f),17,Color.WHITE);text("点击继续",W*.82f,H*.88f,14,color("#F0D18C"));}
+    @Override protected void onDraw(Canvas cv){super.onDraw(cv);c=cv;W=getWidth();H=getHeight();cave();
+      if(scene==0){text("徐太阳与香香",W*.27f,H*.25f,36,color("#F0D18C"));text("幽冥龙墓",W*.39f,H*.34f,25,Color.WHITE);person(.40f,.75f,1.3f,color("#315A72"),false,false);person(.60f,.75f,1.1f,color("#A84E68"),true,false);round(W*.38f,H*.84f,W*.62f,H*.95f,color("#E8D39C"),12);text("进入古墓",W*.43f,H*.915f,21,color("#1B2529"));return;}
+      hud();person(heroX,heroY,1.15f,color("#315A72"),false,false);person(.48f,.70f,.95f,color("#A84E68"),true,false);
+      if(scene==1){text("探索中 · 寻找机关入口",W*.34f,H*.14f,19,Color.WHITE);round(W*.72f,H*.38f,W*.86f,H*.60f,color("#6A5940"),8);text("石门",W*.755f,H*.52f,17,Color.WHITE);dialogue();}
+      if(scene==2){person(enemyX,.72f,1.15f,color("#693D38"),false,true);text("黄一城的守墓人",W*.61f,H*.16f,17,color("#F3B4A2"));round(W*.69f,H*.22f,W*.93f,H*.245f,0xCC000000,5);round(W*.695f,H*.225f,W*.695f+W*.23f*enemyHp/100f,H*.24f,color("#D64C42"),4);text(weapon==0?"古剑":"破甲弩",W*.12f,H*.16f,17,color("#F0D18C"));controls();}
+      if(scene==3){text("章节完成",W*.39f,H*.30f,38,color("#F0D18C"));text("香香：我们拿到铜印了。",W*.27f,H*.48f,21,Color.WHITE);text("徐太阳：黄一城还在更深处。",W*.25f,H*.56f,21,Color.WHITE);round(W*.38f,H*.72f,W*.62f,H*.85f,color("#E8D39C"),12);text("继续深入",W*.43f,H*.81f,20,color("#1B2529"));}
+      if(scene==4){text("幽冥龙墓 · 第一阶段结束",W*.22f,H*.32f,34,color("#F0D18C"));text("黄一城的真正计划仍未揭晓。",W*.26f,H*.50f,22,Color.WHITE);text("点击重新开始",W*.40f,H*.78f,20,color("#F0D18C"));}
     }
-    void chapterWin(){background();txt("本章胜利",W*.37f,H*.28f,44,col("#FFE08A"));txt("翔翔：太阳，谢谢你没有放弃。",W*.23f,H*.48f,24,Color.WHITE);txt("新的阴谋正在逼近……",W*.32f,H*.59f,23,Color.WHITE);round(W*.38f,H*.73f,W*.62f,H*.86f,col("#FFE2F0"),14);txt(chapter==2?"迎接结局":"下一章",W*.44f,H*.82f,23,col("#39233E"));}
-    void ending(){background();txt("真相大白",W*.36f,H*.25f,46,col("#FFE08A"));person(W*.42f,H*.72f,1.2f,col("#2865A8"),col("#171526"),false,false);person(W*.59f,H*.72f,1.1f,col("#E65C9A"),col("#69304F"),true,false);txt("徐太阳与翔翔并肩面对未来。",W*.23f,H*.88f,24,Color.WHITE);txt("故事完 · 再次挑战",W*.37f,H*.96f,20,col("#FFE08A"));}
-    void failed(){background();txt("挑战失败",W*.38f,H*.4f,44,Color.WHITE);txt("再试一次，揭开黄医生的阴谋！",W*.23f,H*.58f,22,col("#FFE08A"));}
-    @Override public boolean onTouchEvent(android.view.MotionEvent e){float x=e.getX(),y=e.getY();if(e.getAction()==MotionEvent.ACTION_DOWN){
-      if(page==0){page=1;speak("第一章，翔翔发现黄医生的骗局。");}
-      else if(page==1){page=2;hp=100;bossHp=100;heroX=.27f;bossX=.76f;speak(chapters[chapter]);}
-      else if(page==2){
-        if(x<W*.18f){heroX=Math.max(.12f,heroX-.045f);}
-        else if(x<W*.32f){heroX=Math.min(.55f,heroX+.045f);}
-        else if(x>W*.90f){heroX=Math.max(.12f,heroX-.08f);}
-        else if(x>W*.79f){energy+=35;line="徐太阳：太阳能量波！";bossHp-=energy>=100?38:12;energy%=100;speak("太阳能量波！");sound();}
-        else if(x>W*.65f){line="徐太阳：连续拳击！";if(Math.abs(heroX-bossX)<.43f)bossHp-=22;else line="靠近敌人再攻击！";sound();}
-        if(Math.abs(heroX-bossX)<.28f&&System.currentTimeMillis()-last>1200){last=System.currentTimeMillis();hp-=8;line="对手反击！";}
-        if(bossHp<=0){page=3;line="";speak(chapter==0?"翔翔被许永平骗走了证据，但太阳救回了她。":chapter==1?"潘永杰和白旭东的真实目的逐渐浮出水面。":"黄医生的阴谋终于被揭穿。");}
-        if(hp<=0)page=5;
-      } else if(page==3){if(chapter<2){chapter++;page=1;}else page=4;}
-      else {page=0;chapter=0;}
+    @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getAction()!=MotionEvent.ACTION_DOWN)return true;float x=e.getX(),y=e.getY();
+      if(scene==0){scene=1;message=dialogue[0];say("香香：徐太阳，地图上的标记就在这座山下面。徐太阳：先找到入口。");}
+      else if(scene==1){if(y>H*.68f){scene=2;say("前方发现黄一城的守墓人。徐太阳，准备战斗！");}else{heroX=Math.min(.58f,heroX+.06f);message="香香：机关在石门右侧，仔细找找。";}}
+      else if(scene==2){if(x<W*.25f){heroX=Math.min(.55f,heroX+.07f);message="徐太阳：向前推进！";}
+        else if(x>W*.90f){heroX=Math.max(.12f,heroX-.10f);message="徐太阳：侧身闪避！";}
+        else if(x>W*.78f){weapon=1-weapon;message=weapon==0?"徐太阳：切换古剑。":"徐太阳：切换破甲弩。";}
+        else if(Math.abs(heroX-enemyX)<.45f){enemyHp-=weapon==0?28:18;message=weapon==0?"徐太阳：古剑连斩！":"徐太阳：弩箭命中！";say(message);}
+        else{message="香香：再靠近一点，我帮你观察敌人的动作。";}
+        if(enemyHp<=0){scene=3;say("香香：守墓人倒下了，我们拿到了铜印。");}}
+      else if(scene==3){chapter++;if(chapter>=chapters.length){scene=4;}else{scene=1;hp=100;enemyHp=100;heroX=.22f;message=dialogue[chapter];say(message);}}
+      else{scene=0;chapter=0;hp=100;enemyHp=100;heroX=.22f;}
       invalidate();return true;
-    }return true;}
+    }
   }
 }
