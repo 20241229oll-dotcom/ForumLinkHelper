@@ -35,29 +35,68 @@ public class MainActivity extends Activity {
         StoryView(Context x){super(x);setLayerType(View.LAYER_TYPE_SOFTWARE,null);load();}
         void load(){android.content.SharedPreferences s=getSharedPreferences("dajuesi_save",0);chapter=s.getInt("chapter",0);trust=s.getInt("trust",0);courage=s.getInt("courage",0);energy=s.getInt("energy",5);page=s.getInt("page",0);setBeat();}
         void save(){getSharedPreferences("dajuesi_save",0).edit().putInt("chapter",chapter).putInt("trust",trust).putInt("courage",courage).putInt("energy",energy).putInt("page",page).apply();}
+        String[] speakers={"徐太阳","燕","文杰","罗宾","香香","徐太阳","黄医生","香香","燕","文杰","罗宾","徐太阳","香香","黄医生","徐太阳","燕","文杰","罗宾","香香","徐太阳"};
+        String[] lines={
+        "新学期第一天，我终于来到了大觉寺。校门旁的旧钟慢了七分钟，门卫说这座学校从来不准时。",
+        "你就是徐太阳吧？我是燕。你的座位在靠窗那边，不过今天大家都在讨论一件怪事。",
+        "昨天整理旧教室时，我们发现一张没有署名的借书单。上面写着你的名字，日期却是十年前。",
+        "我查过图书室的登记册，那一页被人撕掉了。奇怪的是，撕页边缘还有新鲜的墨水。",
+        "徐太阳！先别急着翻那些东西。我叫香香，我知道旧图书室的钥匙放在哪里。",
+        "我明明第一次来这里，为什么旧记录上会出现我的名字？这件事一定有人能解释。",
+        "徐太阳，开学第一天就四处打听旧档案？先把课本放下，来办公室一趟。",
+        "黄医生平时不会主动提旧图书室。太阳，你先别顶撞他，我们把线索弄清楚再说。",
+        "我听见办公室里有人提到东江村。放学后我们去老街问问那位修钟的老爷爷吧。",
+        "老街钟表铺的老板说，十年前有个学生也叫徐太阳，曾经把一本蓝色日记交给学校保管。",
+        "等等，蓝色日记的封面上有大觉寺的校徽。它不在档案室，而是在河边旧仓库附近。",
+        "天快黑了。我们分头找线索，但谁也不要单独行动。香香，你和我一起去仓库。",
+        "这里有一张合照。照片里的人和我们很像，可背面写着：不要相信值日记录。",
+        "你们不应该来这里。那本记录牵涉到很多年前的误会，把它交给我，我会解释。",
+        "黄医生，你一直说是误会，却从来没有告诉我们当年究竟发生了什么。",
+        "我在记录本夹层里找到一封信。信上说，当年有人替同学承担了责任，后来却被所有人误解。",
+        "我记得那天的值日安排。只要找到旧公告栏上的名单，就能知道谁说了谎。",
+        "名单最后一行被水浸过，但还能看见一个姓氏。罗宾，你能把它辨认出来吗？",
+        "太阳，无论答案是什么，我们都一起面对。朋友不是只在顺利的时候才站在一起。",
+        "天亮了。大觉寺的秘密终于有了线索，而徐太阳和朋友们的故事，才刚刚开始。"};
+        String[][] choices={
+        {"走进教室，认识新同学","去校园里找香香","先去办公室见黄医生"},
+        {"问燕到底是什么怪事","先认识文杰和罗宾","暂时不追问，先上课"},
+        {"拿起借书单仔细查看","把借书单交给老师","请文杰一起调查"},
+        {"去找图书室登记册","询问罗宾发现了什么","先把线索告诉香香"},
+        {"请香香带路","问清楚钥匙的来历","约她放学后一起调查"},
+        {"去办公室问清楚","先和朋友核对日期","悄悄寻找旧照片"},
+        {"认真解释自己的疑问","坚持要求查看档案","请香香和燕一起说明"},
+        {"相信香香，先离开办公室","回去继续询问黄医生","请燕去打听消息"},
+        {"放学后一起去老街","先回教室找文杰","去校门口查看旧钟"},
+        {"追问十年前的学生","寻找蓝色日记","把消息告诉香香"},
+        {"立刻前往旧仓库","先确认仓库是否安全","回学校查校徽资料"},
+        {"和香香一起进入仓库","让罗宾先观察四周","大家一起行动"},
+        {"仔细查看照片背面","先收好照片再离开","寻找蓝色日记"},
+        {"要求黄医生说出真相","暂时把记录交给他","请他一起看那封信"},
+        {"继续追问当年的误会","先听黄医生解释","把信交给朋友们阅读"},
+        {"一起寻找旧公告栏","请燕回忆当年的名单","先保护好信件"},
+        {"交给罗宾辨认","请香香帮忙寻找线索","拍下名单留作证据"},
+        {"把真相告诉所有朋友","先和香香单独谈谈","明天再向老师求证"},
+        {"感谢大家并继续调查","回到大觉寺整理线索","保存进度，稍后继续"},
+        {"重新体验故事","继续探索东江村","保存并退出"}};
         void beat(){
-            switch(chapter){
-            case 0: location="大觉寺 · 校门";speaker="徐太阳";line="新学期第一天，我终于来到了大觉寺。听说这里藏着一个没人愿意提起的秘密。";options=new String[]{"走进教室，认识新同学","去校园里找香香","先去办公室见班主任黄医生"};break;
-            case 1: location="大觉寺 · 教室";speaker="燕";line="燕把课本放到桌上，笑着说：\u201c你就是徐太阳吧？文杰和罗宾也在，放学一起去东江村逛逛？\u201d";options=new String[]{"爽快答应，和大家交朋友","问问学校最近有什么奇怪传闻","礼貌拒绝，先认真上课"};break;
-            case 2: location="大觉寺 · 林荫长廊";speaker="香香";line="香香快步走来：\u201c徐太阳！你可算来了。黄医生今天好像心情不太好，你去办公室时小心一点。\u201d";options=new String[]{"谢谢香香，问她发生了什么","开玩笑说我才不怕黄医生","邀请香香放学一起去东江村"};break;
-            case 3: location="大觉寺 · 班主任办公室";speaker="黄医生";line="黄医生抬起头，敲了敲桌面：\u201c徐太阳，你刚来就和同学到处聊天？先把昨天的情况解释清楚。\u201d";options=new String[]{"认真解释，询问具体原因","坚持自己的说法，不接受无理指责","请香香和燕帮忙说明情况"};break;
-            case 4: location="东江村 · 老街";speaker="文杰";line="文杰压低声音：\u201c我们查过了，大觉寺旧图书室有一本失踪的值日记录。罗宾说，里面可能写着黄医生一直在找的东西。\u201d";options=new String[]{"和文杰、罗宾一起调查","先回去问香香的看法","暂时不冒险，收集更多线索"};break;
-            case 5: location="大觉寺 · 旧图书室";speaker="罗宾";line="罗宾从书架后抽出一本旧册子。纸页上写着徐太阳的名字，日期却是很多年前。";options=new String[]{"翻开记录本，寻找真相","把记录本交给黄医生","先拍下内容，再和朋友商量"};break;
-            case 6: location="东江村 · 河边夜路";speaker="香香";line="夜风吹过河面。香香轻声说：\u201c不管记录本里写了什么，我们都一起面对，好吗？\u201d";options=new String[]{"告诉香香：我们是伙伴","坦白自己其实有点害怕","约好明天和所有朋友一起查清楚"};break;
-            default: location="大觉寺 · 新的开始";speaker="徐太阳";line="天亮了。大觉寺的故事才刚刚开始。朋友、秘密和选择，将决定徐太阳接下来走向哪里。";options=new String[]{"重新回顾故事","继续探索东江村","保存进度，稍后再玩"};break;
-            }
+            int i=Math.max(0,Math.min(chapter,lines.length-1));
+            speaker=speakers[i];line=lines[i];options=choices[i];
+            if(i<=5)location=i==0?"大觉寺 · 校门":i<=3?"大觉寺 · 教室":"大觉寺 · 林荫长廊";
+            else if(i<=8)location="大觉寺 · 班主任办公室";
+            else if(i<=11)location="东江村 · 老街与旧仓库";
+            else if(i<=17)location="大觉寺 · 旧图书室";
+            else location="东江村 · 河边与清晨";
         }
         void setBeat(){beat();}
         void choose(int n){
-            if(chapter==0){chapter=n==0?1:n==1?2:3;}
-            else if(chapter==1){trust+=n==0?2:n==1?1:0;chapter=n==1?4:2;}
-            else if(chapter==2){trust+=n==2?2:1;chapter=n==1?3:4;}
-            else if(chapter==3){courage+=n==1?2:1;chapter=n==2?1:4;}
-            else if(chapter==4){trust+=n==0?2:1;chapter=n==1?2:5;}
-            else if(chapter==5){courage+=n==0?2:1;chapter=6;}
-            else if(chapter==6){trust+=n==0?2:1;chapter=7;}
-            else {if(n==0){chapter=0;trust=0;courage=0;}else if(n==1)chapter=4;else save();}
-            energy=Math.max(0,energy-1);if(energy==0)energy=5;
+            if(chapter>=19){
+                if(n==0){chapter=0;trust=0;courage=0;energy=5;page=0;}
+                else if(n==1){chapter=9;}
+                else {save();return;}
+            }else{
+                trust+=(n==0?2:n==1?1:0);courage+=(n==1?2:1);
+                energy=Math.max(0,energy-1);if(energy==0)energy=5;chapter++;
+            }
             page++;beat();save();invalidate();speak();
         }
         void speak(){
