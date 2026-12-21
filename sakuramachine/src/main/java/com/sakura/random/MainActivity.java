@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         addMode("大小随机");
         addMode("单双随机");
         addMode("组合随机");
-        addMode("跟上把一样");
+        addMode("跟着上一局");
         Button go=new Button(this);go.setText("✿  随机生成  ✿");go.setTextSize(18);go.setTextColor(Color.WHITE);go.setBackground(bg(pink,50));
         LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,58);gp.setMargins(0,14,0,8);root.addView(go,gp);go.setOnClickListener(v->generate());
         historyView=text("最近记录：暂无",14,ink);historyView.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
         String r;
         if(mode.equals("大小随机")) r=random.nextBoolean()?"大":"小";
         else if(mode.equals("单双随机")) r=random.nextBoolean()?"单":"双";
-        else if(mode.equals("跟上把一样")) r=last.isEmpty()?all[random.nextInt(all.length)]:last;
+        else if(mode.equals("跟着上一局")) r=last.isEmpty()?all[random.nextInt(all.length)]:last;
         else {
             if(comboBag.isEmpty()) refillComboBag();
             r=comboBag.remove(0);
