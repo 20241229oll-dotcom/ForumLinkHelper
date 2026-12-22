@@ -6,8 +6,13 @@ android {
         applicationId 'com.sunempire.adventure'
         minSdk 23
         targetSdk 28
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
+    sourceSets { main { assets.srcDir "$buildDir/generated/sunassets" } }
     buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' } }
 }
+tasks.register('generateAdventureMusic', Exec) {
+    commandLine 'python3', "$projectDir/scripts/generate_music.py"
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('generateAdventureMusic') }
