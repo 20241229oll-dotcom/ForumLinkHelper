@@ -8,10 +8,12 @@ import android.webkit.WebViewClient;
 import android.webkit.JavascriptInterface;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private final ArrayList<String[]> pendingSpeech = new ArrayList<>();
 
     @Override
     public void onCreate(Bundle b) {
@@ -34,6 +36,8 @@ public class MainActivity extends Activity {
                 if (ttsReady) {
                     tts.setSpeechRate(1.0f);
                     tts.setPitch(1.0f);
+                    for (String[] item : pendingSpeech) speakNow(item[0], item[1]);
+                    pendingSpeech.clear();
                 }
             }
         });
@@ -44,17 +48,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void speak(String text, String role) {
             runOnUiThread(() -> {
-                if (tts == null || !ttsReady || text == null || text.trim().isEmpty()) return;
-                tts.setSpeechRate("male".equals(role) ? 0.91f : 1.02f);
-                tts.setPitch("male".equals(role) ? 0.78f : 1.16f);
-                tts.speak(text, TextToSpeech.QUEUE_ADD, null, "case033_" + System.nanoTime());
+                if (text == null || text.trim().isEmpty()) return;
+                if (!ttsReady) { pendingSpeech.add(new String[]{text, role}); return; }
+                speakNow(text, role);
             });
+        }
+
+        private void speakNow(String text, String role) {
+            if (tts == null || !ttsReady) return;
+            tts.setSpeechRate("male".equals(role) ? 0.91f : 1.02f);
+            tts.setPitch("male".equals(role) ? 0.78f : 1.16f);
+            tts.speak(text, TextToSpeech.QUEUE_ADD, null, "case033_" + System.nanoTime());
         }
 
         @JavascriptInterface
         public void stopSpeech() {
             runOnUiThread(() -> {
                 if (tts != null) tts.stop();
+                pendingSpeech.clear();
             });
         }
     }
