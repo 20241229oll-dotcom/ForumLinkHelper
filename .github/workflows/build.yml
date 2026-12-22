@@ -24,5 +24,5 @@ jobs:
       - run: gradle --no-daemon clean :app:assembleDebug :heartgame:assembleDebug :baccarat:assembleDebug :sakuramachine:assembleDebug :dongjianggame:assembleDebug :voiceapp:assembleDebug :sunadventure:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Xu-Taiyang-Music-APK
+          name: Old-Building-Horror-Game-APK
           path: sunadventure/build/outputs/apk/debug/sunadventure-debug.apk
