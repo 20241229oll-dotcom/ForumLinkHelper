@@ -18,11 +18,10 @@ public class MainActivity extends Activity {
     private final int pink = Color.rgb(238, 126, 177);
     private final int lilac = Color.rgb(239, 230, 250);
     private String last = "";
-    private String mode = "四项轮换";
+    private String mode = "组合随机";
     private TextView resultText, previousText, historyText;
     private LinearLayout modeGrid;
     private final ArrayList<String> history = new ArrayList<>();
-    private final ArrayList<String> comboBag = new ArrayList<>();
     private final String[] all = {"大", "小", "单", "双", "大单", "大双", "小单", "小双"};
     private final Random random = new Random();
 
@@ -31,7 +30,6 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(246, 239, 252));
         getWindow().setNavigationBarColor(Color.rgb(246, 239, 252));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        refillComboBag();
         buildScreen();
     }
 
@@ -83,10 +81,10 @@ public class MainActivity extends Activity {
         TextView eyebrow = text("✦  SAKURA  ·  RANDOM  ✦", 11, plum, true);
         eyebrow.setGravity(Gravity.CENTER);
         hero.addView(eyebrow, lp(-1, 24));
-        TextView title = text("樱梦快选", 29, ink, true);
+        TextView title = text("樱花随机转盘", 29, ink, true);
         title.setGravity(Gravity.CENTER);
         hero.addView(title, lp(-1, 48));
-        TextView subtitle = text("轻轻一点，开启本次随机", 13, ink, false);
+        TextView subtitle = text("四种玩法 · 独立随机 · 允许连续重复", 13, ink, false);
         subtitle.setGravity(Gravity.CENTER);
         hero.addView(subtitle, lp(-1, 26));
         page.addView(hero, lp(-1, -2));
@@ -118,7 +116,7 @@ public class MainActivity extends Activity {
         mp.topMargin = dp(6);
         page.addView(modeGrid, mp);
         addModeRow("大小随机", "单双随机");
-        addModeRow("四项轮换", "全项随机");
+        addModeRow("组合随机", "全项随机");
 
         TextView generate = text("✧    开始生成    ✧", 17, Color.WHITE, true);
         generate.setGravity(Gravity.CENTER);
@@ -171,7 +169,7 @@ public class MainActivity extends Activity {
         card.setBackground(solid(name.equals(mode) ? Color.rgb(255, 226, 241) : Color.WHITE,
                 18, name.equals(mode) ? pink : Color.rgb(235, 220, 247)));
         TextView icon = text(name.equals("大小随机") ? "◐" : name.equals("单双随机") ? "◑" :
-                name.equals("四项轮换") ? "✿" : "✧", 19, plum, true);
+                name.equals("组合随机") ? "✿" : "✧", 19, plum, true);
         icon.setGravity(Gravity.CENTER);
         card.addView(icon, lp(-1, 25));
         TextView label = text(name, 13, ink, true);
@@ -187,7 +185,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshModeButtons() {
-        String[] names = {"大小随机", "单双随机", "四项轮换", "全项随机"};
+        String[] names = {"大小随机", "单双随机", "组合随机", "全项随机"};
         for (int i = 0; i < modeGrid.getChildCount(); i++) {
             LinearLayout row = (LinearLayout) modeGrid.getChildAt(i);
             for (int j = 0; j < row.getChildCount(); j++) {
@@ -199,26 +197,33 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void refillComboBag() {
-        comboBag.clear();
-        Collections.addAll(comboBag, "大单", "大双", "小单", "小双");
-        Collections.shuffle(comboBag, random);
+    private String weightedPick(String[] options) {
+        // If the previous result is still available in this mode, give it a 45% chance to repeat.
+        // Otherwise choose uniformly from all options.
+        if (!last.isEmpty() && random.nextFloat() < 0.45f) {
+            for (String option : options) {
+                if (option.equals(last)) return last;
+            }
+        }
+        return options[random.nextInt(options.length)];
     }
 
     private void generateResult() {
         String value;
-        if ("大小随机".equals(mode)) value = random.nextBoolean() ? "大" : "小";
-        else if ("单双随机".equals(mode)) value = random.nextBoolean() ? "单" : "双";
-        else if ("全项随机".equals(mode)) value = all[random.nextInt(all.length)];
-        else {
-            if (comboBag.isEmpty()) refillComboBag();
-            value = comboBag.remove(0);
-        }
+        if ("大小随机".equals(mode)) value = weightedPick(new String[]{"大", "小"});
+        else if ("单双随机".equals(mode)) value = weightedPick(new String[]{"单", "双"});
+        else if ("组合随机".equals(mode)) value = weightedPick(new String[]{"大单", "大双", "小单", "小双"});
+        else value = weightedPick(all);
+
         resultText.setText(value);
+        previousText.setText("上一条：" + lastOrNone());
         last = value;
-        previousText.setText("上一条：" + value);
         history.add(0, value);
         if (history.size() > 10) history.remove(10);
         historyText.setText(android.text.TextUtils.join("     ·     ", history));
+    }
+
+    private String lastOrNone() {
+        return last.isEmpty() ? "暂无" : last;
     }
 }
