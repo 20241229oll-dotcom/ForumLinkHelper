@@ -21,7 +21,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
-      - run: gradle --no-daemon clean :app:assembleDebug :heartgame:assembleDebug :baccarat:assembleDebug :sakuramachine:assembleDebug :dongjianggame:assembleDebug :voiceapp:assembleDebug
+      - run: gradle --no-daemon clean :app:assembleDebug :heartgame:assembleDebug :baccarat:assembleDebug :sakuramachine:assembleDebug :dongjianggame:assembleDebug :voiceapp:assembleDebug :sunadventure:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Dongjiang-Village-APK
@@ -56,5 +56,12 @@ jobs:
         with:
           name: Dream-Voice-APK
           path: voiceapp/build/outputs/apk/debug/voiceapp-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sun-Empire-Adventure-APK
+          path: sunadventure/build/outputs/apk/debug/sunadventure-debug.apk
           if-no-files-found: error
           retention-days: 14
