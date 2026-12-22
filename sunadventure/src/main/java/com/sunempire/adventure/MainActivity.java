@@ -44,21 +44,21 @@ public class MainActivity extends Activity {
         w.loadUrl("file:///android_asset/index.html");
     }
 
+    private void speakNow(String text, String role) {
+        if (tts == null || !ttsReady) return;
+        tts.setSpeechRate("male".equals(role) ? 0.91f : 1.02f);
+        tts.setPitch("male".equals(role) ? 0.78f : 1.16f);
+        tts.speak(text, TextToSpeech.QUEUE_ADD, null, "case033_" + System.nanoTime());
+    }
+
     public class Bridge {
         @JavascriptInterface
         public void speak(String text, String role) {
             runOnUiThread(() -> {
                 if (text == null || text.trim().isEmpty()) return;
                 if (!ttsReady) { pendingSpeech.add(new String[]{text, role}); return; }
-                speakNow(text, role);
+                MainActivity.this.speakNow(text, role);
             });
-        }
-
-        private void speakNow(String text, String role) {
-            if (tts == null || !ttsReady) return;
-            tts.setSpeechRate("male".equals(role) ? 0.91f : 1.02f);
-            tts.setPitch("male".equals(role) ? 0.78f : 1.16f);
-            tts.speak(text, TextToSpeech.QUEUE_ADD, null, "case033_" + System.nanoTime());
         }
 
         @JavascriptInterface
